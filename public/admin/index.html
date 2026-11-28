@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Smart Canteen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .admin-sidebar {
+      width: 240px;
+      min-height: 100vh;
+      background: #1e293b;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 100;
+      padding: 20px 0;
+    }
+    .admin-main { margin-left: 240px; min-height: 100vh; background: #f1f5f9; }
+    .sidebar-brand { padding: 0 20px 20px; border-bottom: 1px solid #334155; margin-bottom: 10px; }
+    .sidebar-brand .brand-name { color: #0d9488; font-weight: 800; font-size: 1.1rem; }
+    .nav-item-admin { display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+      color: #94a3b8; font-size: 0.88rem; font-weight: 600; cursor: pointer; border-radius: 0;
+      transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item-admin:hover { background: #334155; color: #fff; }
+    .nav-item-admin.active { background: #0d9488; color: #fff; }
+    .stat-card { background: #fff; border-radius: 16px; padding: 20px; border: none; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .stat-value { font-size: 1.9rem; font-weight: 800; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .table-hover-custom tbody tr:hover { background: #f0fdfa; }
+    @media(max-width:768px) {
+      .admin-sidebar { display: none; }
+      .admin-main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div class="admin-sidebar">
+    <div class="sidebar-brand">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-shield-lock-fill text-danger fs-4"></i>
+        <span class="brand-name">Admin Panel</span>
+      </div>
+      <div class="text-secondary small mt-1" id="admin-name-label">Loading...</div>
+    </div>
+
+    <button class="nav-item-admin active" onclick="switchTab('dashboard')" id="tab-btn-dashboard">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </button>
+    <button class="nav-item-admin" onclick="switchTab('orders')" id="tab-btn-orders">
+      <i class="bi bi-receipt"></i> All Orders
+    </button>
+    <button class="nav-item-admin" onclick="switchTab('menu')" id="tab-btn-menu">
+      <i class="bi bi-egg-fried"></i> Food Menu
+    </button>
+    <button class="nav-item-admin" onclick="switchTab('inventory')" id="tab-btn-inventory">
+      <i class="bi bi-boxes"></i> Inventory
+    </button>
+    <button class="nav-item-admin" onclick="switchTab('users')" id="tab-btn-users">
+      <i class="bi bi-people"></i> Users
+    </button>
+    <button class="nav-item-admin" onclick="switchTab('settings')" id="tab-btn-settings">
+      <i class="bi bi-gear"></i> Settings
+    </button>
+
+    <div class="mt-auto px-3 pt-4" style="position:absolute; bottom:20px; left:0; right:0;">
+      <a href="/index.html" class="btn btn-outline-secondary btn-sm w-100 mb-2">
+        <i class="bi bi-house me-1"></i>View Site
+      </a>
+      <button class="btn btn-danger btn-sm w-100" onclick="logout()">
+        <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="admin-main p-4">
+
+    <!-- ── DASHBOARD TAB ── -->
+    <div class="tab-panel active" id="panel-dashboard">
+      <h4 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard Overview</h4>
+
+      <div class="row g-3 mb-4" id="stats-cards">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="text-muted small">Today's Revenue</div>
+            <div class="stat-value text-primary" id="stat-revenue">₹0</div>
+            <div class="text-muted small" id="stat-orders-count">0 orders</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="text-muted small">Active Orders</div>
+            <div class="stat-value text-warning" id="stat-active">0</div>
+            <div class="text-muted small">In queue now</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="text-muted small">Total Students</div>
+            <div class="stat-value text-success" id="stat-students">0</div>
+            <div class="text-muted small">Registered users</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="text-muted small">All-Time Revenue</div>
+            <div class="stat-value text-dark" id="stat-alltime">₹0</div>
+            <div class="text-muted small" id="stat-alltime-orders">total orders</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Items -->
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Top Selling Items</h5>
+        <div class="table-responsive">
+          <table class="table align-middle table-hover">
+            <thead class="table-light"><tr><th>Item</th><th>Type</th><th class="text-center">Qty Sold</th><th class="text-end">Revenue</th></tr></thead>
+            <tbody id="top-items-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ORDERS TAB ── -->
+    <div class="tab-panel" id="panel-orders">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>All Orders</h4>
+        <div class="d-flex gap-2">
+          <select id="order-status-filter" class="form-select form-select-sm" onchange="loadOrders()">
+            <option value="">All Status</option>
+            <option value="placed">Placed</option>
+            <option value="preparing">Accepted</option>
+            <option value="ready">Ready</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <a href="/api/admin/sales-report?format=csv" class="btn btn-sm btn-success">
+            <i class="bi bi-download me-1"></i>Export CSV
+          </a>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Token</th><th>Customer</th><th>Items</th><th>Amount</th><th>Payment</th><th>Status</th><th>Time</th><th>Action</th></tr>
+            </thead>
+            <tbody id="orders-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MENU TAB ── -->
+    <div class="tab-panel" id="panel-menu">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-egg-fried me-2 text-primary"></i>Food Menu Management</h4>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFoodModal">
+          <i class="bi bi-plus-lg me-1"></i>Add Food Item
+        </button>
+      </div>
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Name</th><th>Category</th><th>Price</th><th>Type</th><th>Stock</th><th>Available</th><th>Action</th></tr>
+            </thead>
+            <tbody id="menu-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── INVENTORY TAB ── -->
+    <div class="tab-panel" id="panel-inventory">
+      <h4 class="fw-bold mb-4"><i class="bi bi-boxes me-2 text-primary"></i>Inventory Status</h4>
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Item</th><th>Category</th><th>Stock</th><th>Min Threshold</th><th>Status</th><th>Restock</th></tr>
+            </thead>
+            <tbody id="inventory-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USERS TAB ── -->
+    <div class="tab-panel" id="panel-users">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>User Management</h4>
+        <div class="d-flex gap-2">
+          <select id="user-role-filter" class="form-select form-select-sm" onchange="loadUsers()">
+            <option value="all">All Roles</option>
+            <option value="user">Students</option>
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Name</th><th>Email</th><th>College ID</th><th>Role</th><th>Wallet</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS TAB ── -->
+    <div class="tab-panel" id="panel-settings">
+      <h4 class="fw-bold mb-4"><i class="bi bi-gear me-2 text-primary"></i>Canteen System Settings</h4>
+      <div class="card border-0 shadow-sm rounded-4 p-4" style="max-width: 600px;">
+        <form id="settings-form">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Canteen Status</label>
+            <select id="set-status" class="form-select">
+              <option value="OPEN">🟢 OPEN — Accepting Orders</option>
+              <option value="CLOSED">🔴 CLOSED — Not Accepting</option>
+            </select>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Opening Time</label>
+              <input type="text" id="set-open" class="form-control" placeholder="08:00 AM">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Closing Time</label>
+              <input type="text" id="set-close" class="form-control" placeholder="07:30 PM">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Announcement Banner Text</label>
+            <textarea id="set-announcement" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="set-announcement-active">
+              <label class="form-check-label small fw-semibold">Show Announcement Banner</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-save me-1"></i>Save Settings
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Food Modal -->
+  <div class="modal fade" id="addFoodModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Add New Food Item</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="add-food-form">
+          <div class="mb-2">
+            <select id="add-category" class="form-select" required></select>
+          </div>
+          <div class="mb-2"><input type="text" id="add-name" class="form-control" placeholder="Item Name *" required></div>
+          <div class="mb-2"><textarea id="add-desc" class="form-control" rows="2" placeholder="Description"></textarea></div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input type="number" id="add-price" class="form-control" placeholder="Price ₹ *" step="0.01" required></div>
+            <div class="col-6">
+              <select id="add-food-type" class="form-select">
+                <option value="veg">🟢 Veg</option>
+                <option value="non_veg">🔴 Non-Veg</option>
+                <option value="egg">🟡 Egg</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <input type="number" id="add-stock" class="form-control" placeholder="Stock Qty" value="50">
+          </div>
+          <div class="mb-3"><input type="url" id="add-img" class="form-control" placeholder="Image URL (optional)"></div>
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Add Item</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restock Modal -->
+  <div class="modal fade" id="restockModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Restock Item</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <p class="small text-muted mb-2" id="restock-item-name"></p>
+        <input type="hidden" id="restock-item-id">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Quantity to Add</label>
+          <input type="number" id="restock-modal-qty" class="form-control" value="20" min="1" required>
+        </div>
+        <button type="button" class="btn btn-primary w-100 fw-bold" onclick="submitRestockModal()">
+          <i class="bi bi-plus-circle me-1"></i>Add Stock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script>
+    let categories = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = getCurrentUser();
+      if (!user || user.role !== 'admin') {
+        window.location.href = '/login.html';
+        return;
+      }
+      document.getElementById('admin-name-label').textContent = user.name;
+      await loadDashboard();
+      await loadCategories();
+
+      document.getElementById('settings-form').addEventListener('submit', saveSettings);
+      document.getElementById('add-food-form').addEventListener('submit', addFoodItem);
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item-admin').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      document.getElementById('tab-btn-' + tab).classList.add('active');
+
+      if (tab === 'orders') loadOrders();
+      if (tab === 'menu') loadMenu();
+      if (tab === 'inventory') loadInventory();
+      if (tab === 'users') loadUsers();
+      if (tab === 'settings') loadSettings();
+    }
+
+    async function loadDashboard() {
+      const { ok, data } = await apiFetch('/api/admin/analytics');
+      if (!ok || !data.success) return;
+      const a = data.analytics;
+      document.getElementById('stat-revenue').textContent = formatPrice(a.today.revenue);
+      document.getElementById('stat-orders-count').textContent = `${a.today.ordersCount} orders today`;
+      document.getElementById('stat-active').textContent = a.today.activeCount;
+      document.getElementById('stat-students').textContent = a.users.student_count;
+      document.getElementById('stat-alltime').textContent = formatPrice(a.allTime.revenue);
+      document.getElementById('stat-alltime-orders').textContent = `${a.allTime.totalOrders} total orders`;
+
+      document.getElementById('top-items-table').innerHTML = (a.topItems || []).map(i => `
+        <tr>
+          <td><strong>${i.item_name}</strong></td>
+          <td><span class="badge-${i.food_type}">${(i.food_type||'veg').toUpperCase()}</span></td>
+          <td class="text-center fw-bold text-primary">${i.total_quantity_sold}</td>
+          <td class="text-end fw-semibold">${formatPrice(i.total_revenue_generated)}</td>
+        </tr>`).join('');
+    }
+
+    async function loadOrders() {
+      const status = document.getElementById('order-status-filter')?.value || '';
+      const url = status ? `/api/staff/orders?status=${status}` : '/api/staff/orders?status=all';
+      const { ok, data } = await apiFetch(url);
+      if (!ok || !data.success) return;
+      const tbody = document.getElementById('orders-table-body');
+      tbody.innerHTML = (data.orders || []).map(o => `
+        <tr>
+          <td><span class="badge bg-dark">${o.order_token}</span></td>
+          <td><strong>${o.user_name}</strong><br><small class="text-muted">${o.college_id||''}</small></td>
+          <td><small>${(o.items||[]).map(i=>i.quantity+'x '+i.item_name).join(', ')}</small></td>
+          <td class="fw-bold">${formatPrice(o.final_amount)}</td>
+          <td><span class="badge bg-secondary">${o.payment_method}</span></td>
+          <td><span class="badge-status-${o.order_status}">${(o.order_status === 'preparing' ? 'ACCEPTED' : o.order_status.toUpperCase())}</span></td>
+          <td><small class="text-muted">${new Date(o.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></td>
+          <td>
+            ${o.order_status === 'placed' ? `<button class="btn btn-info btn-sm" onclick="adminUpdateStatus(${o.id},'preparing')">Accept Order</button>` : ''}
+            ${o.order_status === 'preparing' ? `<button class="btn btn-success btn-sm" onclick="adminUpdateStatus(${o.id},'ready')">Ready</button>` : ''}
+          </td>
+        </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted">No orders found</td></tr>';
+    }
+
+    async function adminUpdateStatus(id, status) {
+      const { ok, data } = await apiFetch(`/api/staff/orders/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
+      if (ok && data.success) { showToast('Updated', data.message, 'success'); loadOrders(); }
+      else showToast('Error', data.message || 'Failed', 'danger');
+    }
+
+    async function loadCategories() {
+      const { ok, data } = await apiFetch('/api/food/categories');
+      if (ok && data.success) {
+        categories = data.categories || [];
+        const sel = document.getElementById('add-category');
+        sel.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      }
+    }
+
+    async function loadMenu() {
+      const { ok, data } = await apiFetch('/api/food/items');
+      if (!ok || !data.success) return;
+      document.getElementById('menu-table-body').innerHTML = (data.items || []).map(i => `
+        <tr>
+          <td><strong>${i.name}</strong></td>
+          <td><small class="text-muted">${i.category_name||''}</small></td>
+          <td class="fw-bold text-primary">${formatPrice(i.price)}</td>
+          <td><span class="badge-${i.food_type}">${(i.food_type||'veg').toUpperCase()}</span></td>
+          <td>${i.stock_quantity}</td>
+          <td>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" ${i.is_available ? 'checked' : ''} onchange="toggleAvailability(${i.id})">
+            </div>
+          </td>
+          <td><button class="btn btn-outline-primary btn-sm" onclick="restockModal(${i.id},'${i.name}')">Restock</button></td>
+        </tr>`).join('');
+    }
+
+    async function toggleAvailability(id) {
+      const { ok, data } = await apiFetch(`/api/staff/items/${id}/toggle-availability`, { method: 'PATCH' });
+      if (ok && data.success) showToast('Updated', data.message, 'success');
+      else showToast('Error', data.message || 'Failed', 'danger');
+    }
+
+    function restockModal(id, name) {
+      document.getElementById('restock-item-id').value = id;
+      document.getElementById('restock-item-name').textContent = `Adding stock for: ${name}`;
+      document.getElementById('restock-modal-qty').value = 20;
+      new bootstrap.Modal(document.getElementById('restockModal')).show();
+    }
+
+    async function submitRestockModal() {
+      const id = document.getElementById('restock-item-id').value;
+      const qty = parseInt(document.getElementById('restock-modal-qty').value);
+      if (!qty || qty <= 0) { showToast('Invalid', 'Enter a valid quantity.', 'warning'); return; }
+      const { ok, data } = await apiFetch(`/api/staff/inventory/${id}/restock`, {
+        method: 'POST',
+        body: JSON.stringify({ quantity: qty })
+      });
+      if (ok && data.success) {
+        showToast('Restocked!', data.message, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('restockModal'))?.hide();
+        loadMenu();
+        loadInventory();
+      } else {
+        showToast('Error', data.message || 'Failed to restock', 'danger');
+      }
+    }
+
+    async function addFoodItem(e) {
+      e.preventDefault();
+      const payload = {
+        category_id: document.getElementById('add-category').value,
+        name: document.getElementById('add-name').value,
+        description: document.getElementById('add-desc').value,
+        price: document.getElementById('add-price').value,
+        food_type: document.getElementById('add-food-type').value,
+        stock_quantity: document.getElementById('add-stock').value,
+        image_url: document.getElementById('add-img').value
+      };
+      const { ok, data } = await apiFetch('/api/staff/items', { method: 'POST', body: JSON.stringify(payload) });
+      if (ok && data.success) {
+        showToast('Added!', data.message, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('addFoodModal'))?.hide();
+        e.target.reset();
+        loadMenu();
+      } else showToast('Error', data.message || 'Failed to add item', 'danger');
+    }
+
+    async function loadInventory() {
+      const { ok, data } = await apiFetch('/api/staff/inventory');
+      if (!ok || !data.success) return;
+      document.getElementById('inventory-table-body').innerHTML = (data.items || []).map(i => {
+        const color = i.stock_status === 'out_of_stock' ? 'danger' : i.stock_status === 'low_stock' ? 'warning' : 'success';
+        const label = i.stock_status === 'out_of_stock' ? 'OUT OF STOCK' : i.stock_status === 'low_stock' ? 'LOW STOCK' : 'IN STOCK';
+        return `<tr>
+          <td><strong>${i.name}</strong></td>
+          <td><small class="text-muted">${i.category_name}</small></td>
+          <td class="fw-bold">${i.stock_quantity}</td>
+          <td class="text-muted">${i.min_threshold}</td>
+          <td><span class="badge bg-${color}">${label}</span></td>
+          <td>
+            <div class="input-group input-group-sm" style="max-width:160px;">
+              <input type="number" id="restock-${i.id}" class="form-control" placeholder="Qty" min="1">
+              <button class="btn btn-primary btn-sm" onclick="restockItem(${i.id})">+Add</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function restockItem(id) {
+      const qty = document.getElementById(`restock-${id}`)?.value;
+      if (!qty || qty <= 0) { showToast('Invalid', 'Enter a valid quantity.', 'warning'); return; }
+      const { ok, data } = await apiFetch(`/api/staff/inventory/${id}/restock`, { method: 'POST', body: JSON.stringify({ quantity: qty }) });
+      if (ok && data.success) { showToast('Restocked!', data.message, 'success'); loadInventory(); }
+      else showToast('Error', data.message || 'Failed', 'danger');
+    }
+
+    async function loadUsers() {
+      const role = document.getElementById('user-role-filter')?.value || 'all';
+      const { ok, data } = await apiFetch(`/api/admin/users?role=${role}`);
+      if (!ok || !data.success) return;
+      document.getElementById('users-table-body').innerHTML = (data.users || []).map(u => `
+        <tr>
+          <td><strong>${u.name}</strong></td>
+          <td><small>${u.email}</small></td>
+          <td><small class="text-muted">${u.college_id||'-'}</small></td>
+          <td><span class="badge ${u.role==='admin'?'bg-danger':u.role==='staff'?'bg-warning text-dark':'bg-primary'}">${u.role.toUpperCase()}</span></td>
+          <td>${formatPrice(u.wallet_balance)}</td>
+          <td><span class="badge ${u.is_active?'bg-success':'bg-secondary'}">${u.is_active?'Active':'Inactive'}</span></td>
+          <td>
+            <button class="btn btn-outline-secondary btn-sm" onclick="toggleUser(${u.id})">
+              ${u.is_active?'Deactivate':'Activate'}
+            </button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted">No users found</td></tr>';
+    }
+
+    async function toggleUser(id) {
+      const { ok, data } = await apiFetch(`/api/admin/users/${id}/toggle-status`, { method: 'PATCH' });
+      if (ok && data.success) { showToast('Updated', data.message, 'success'); loadUsers(); }
+      else showToast('Error', data.message || 'Failed', 'danger');
+    }
+
+    async function loadSettings() {
+      const { ok, data } = await apiFetch('/api/admin/settings');
+      if (!ok || !data.success) return;
+      const s = data.settings;
+      document.getElementById('set-status').value = s.canteen_status || 'OPEN';
+      document.getElementById('set-open').value = s.canteen_opening_time || '';
+      document.getElementById('set-close').value = s.canteen_closing_time || '';
+      document.getElementById('set-announcement').value = s.announcement_banner || '';
+      document.getElementById('set-announcement-active').checked = s.announcement_active === '1';
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        canteen_status: document.getElementById('set-status').value,
+        canteen_opening_time: document.getElementById('set-open').value,
+        canteen_closing_time: document.getElementById('set-close').value,
+        announcement_banner: document.getElementById('set-announcement').value,
+        announcement_active: document.getElementById('set-announcement-active').checked ? '1' : '0'
+      };
+      const { ok, data } = await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+      if (ok && data.success) showToast('Saved!', 'Settings updated successfully.', 'success');
+      else showToast('Error', data.message || 'Failed to save settings', 'danger');
+    }
+  </script>
+</body>
+</html>

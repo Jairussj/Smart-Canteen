@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Menu | Smart College Canteen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Announcement Bar -->
+  <div id="canteen-announcement-banner" class="announcement-bar" style="display: none;"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-canteen sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="/index.html">
+        <i class="bi bi-cup-hot-fill text-primary fs-3"></i>
+        <span>SC<span class="text-dark">MS</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#canteenNavbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="canteenNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item">
+            <a class="nav-link" href="/index.html"><i class="bi bi-house-door me-1"></i> Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/menu.html"><i class="bi bi-grid me-1"></i> Food Menu</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/my-orders.html"><i class="bi bi-clock-history me-1"></i> My Orders</a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-3">
+          <a href="/cart.html" class="btn btn-outline-secondary position-relative rounded-pill px-3 py-2 border-0 bg-light">
+            <i class="bi bi-cart3 fs-5 text-dark"></i>
+            <span class="cart-badge cart-badge-count" style="display: none;">0</span>
+          </a>
+          <div id="navbar-auth-links" class="d-flex align-items-center"></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page Header -->
+  <div class="bg-light py-4 border-bottom">
+    <div class="container">
+      <div class="row align-items-center gy-3">
+        <div class="col-md-6">
+          <h2 class="fw-bold mb-1">Campus Food Menu</h2>
+          <p class="text-muted small mb-0">Select freshly cooked meals, add to tray, and checkout online.</p>
+        </div>
+        <div class="col-md-6">
+          <!-- Search Bar -->
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="menu-search-input" class="form-control border-start-0 py-2" placeholder="Search dishes (e.g. Dosa, Biryani, Coffee)...">
+            <button class="btn btn-primary px-3" type="button" id="btn-search">Search</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="py-4">
+    <div class="container">
+      <!-- Category Pills -->
+      <div class="mb-3">
+        <div class="category-pills" id="category-pills-container">
+          <button class="category-pill active" data-category="">
+            <i class="bi bi-grid-fill"></i> All Categories
+          </button>
+          <!-- Dynamic categories -->
+        </div>
+      </div>
+
+      <!-- Filters & Sorting Row -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 bg-white p-3 rounded-3 border">
+        <!-- Dietary Filters -->
+        <div class="d-flex flex-wrap gap-2" id="dietary-filters">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill active" data-food-type="">All Food</button>
+          <button class="btn btn-sm btn-outline-success rounded-pill" data-food-type="veg"><i class="bi bi-record-circle-fill me-1"></i> Veg Only</button>
+          <button class="btn btn-sm btn-outline-danger rounded-pill" data-food-type="non_veg"><i class="bi bi-record-circle-fill me-1"></i> Non-Veg</button>
+          <button class="btn btn-sm btn-outline-warning rounded-pill" data-food-type="egg"><i class="bi bi-record-circle-fill me-1"></i> Egg</button>
+        </div>
+
+        <!-- Sort and Stock switches -->
+        <div class="d-flex align-items-center gap-3">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="available-only-toggle" checked>
+            <label class="form-check-label small fw-medium" for="available-only-toggle">In Stock Only</label>
+          </div>
+
+          <select id="sort-select" class="form-select form-select-sm w-auto">
+            <option value="">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Food Items Grid -->
+      <div id="food-items-loading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-muted mt-2">Loading freshly prepared menu...</p>
+      </div>
+
+      <div class="row g-4" id="food-items-grid" style="display: none;"></div>
+
+      <div id="no-items-placeholder" class="text-center py-5 bg-white rounded-4 border" style="display: none;">
+        <i class="bi bi-search text-muted fs-1 mb-2"></i>
+        <h5 class="fw-bold">No dishes found</h5>
+        <p class="text-muted small">Try modifying your search or clearing dietary filters.</p>
+        <button class="btn btn-outline-primary btn-sm" onclick="resetFilters()">Reset All Filters</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Dish Details Modal -->
+  <div class="modal fade" id="dishModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 overflow-hidden">
+        <div class="position-relative">
+          <img id="modal-dish-img" src="" class="w-100" style="height: 220px; object-fit: cover;">
+          <button type="button" class="btn-close position-absolute top-0 end-0 m-3 bg-white p-2 rounded-circle shadow-sm" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span id="modal-dish-badge" class="badge-veg">VEG</span>
+            <span class="fw-bold text-warning"><i class="bi bi-star-fill me-1"></i><span id="modal-dish-rating">4.8</span></span>
+          </div>
+          <h4 id="modal-dish-name" class="fw-bold mb-2">Dish Name</h4>
+          <p id="modal-dish-desc" class="text-muted small mb-3">Description</p>
+          <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded-3">
+            <div>
+              <span class="text-muted small d-block">Price per serving</span>
+              <span id="modal-dish-price" class="fs-4 fw-bold text-dark">₹0.00</span>
+            </div>
+            <div id="modal-stock-status" class="small fw-semibold text-success">
+              <i class="bi bi-check2-circle me-1"></i> In Stock
+            </div>
+          </div>
+          <button id="modal-add-btn" class="btn btn-primary w-100 py-2 fs-6">
+            <i class="bi bi-plus-lg me-1"></i> Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+
+  <script>
+    let activeCategory = '';
+    let activeFoodType = '';
+    let searchQuery = '';
+    let activeSort = '';
+    let availableOnly = true;
+    let allDishes = [];
+    let dishModal = null;
+    let currentSelectedDish = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      dishModal = new bootstrap.Modal(document.getElementById('dishModal'));
+
+      // Read category from URL query if present
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('category')) {
+        activeCategory = urlParams.get('category');
+      }
+
+      await loadCategories();
+      await fetchFoodMenu();
+
+      // Search input with enter key
+      const searchInput = document.getElementById('menu-search-input');
+      searchInput.addEventListener('input', debounce((e) => {
+        searchQuery = e.target.value.trim();
+        fetchFoodMenu();
+      }, 350));
+
+      document.getElementById('btn-search').addEventListener('click', () => {
+        searchQuery = searchInput.value.trim();
+        fetchFoodMenu();
+      });
+
+      // Dietary filter buttons
+      document.querySelectorAll('#dietary-filters button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#dietary-filters button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFoodType = btn.dataset.foodType || '';
+          fetchFoodMenu();
+        });
+      });
+
+      // Available only switch
+      document.getElementById('available-only-toggle').addEventListener('change', (e) => {
+        availableOnly = e.target.checked;
+        fetchFoodMenu();
+      });
+
+      // Sort select
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        activeSort = e.target.value;
+        fetchFoodMenu();
+      });
+
+      // Modal Add Button
+      document.getElementById('modal-add-btn').addEventListener('click', () => {
+        if (currentSelectedDish) {
+          addToCart(currentSelectedDish);
+          dishModal.hide();
+        }
+      });
+    });
+
+    async function loadCategories() {
+      try {
+        const res = await fetch('/api/food/categories');
+        const data = await res.json();
+        if (data.success && data.categories) {
+          const container = document.getElementById('category-pills-container');
+          data.categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = `category-pill ${activeCategory == cat.id ? 'active' : ''}`;
+            btn.dataset.category = cat.id;
+            btn.innerHTML = `<i class="bi ${cat.icon || 'bi-egg-fried'}"></i> ${cat.name}`;
+            btn.addEventListener('click', () => {
+              document.querySelectorAll('.category-pill').forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              activeCategory = cat.id;
+              fetchFoodMenu();
+            });
+            container.appendChild(btn);
+          });
+
+          // All categories button listener
+          const allBtn = container.querySelector('[data-category=""]');
+          allBtn.addEventListener('click', () => {
+            document.querySelectorAll('.category-pill').forEach(b => b.classList.remove('active'));
+            allBtn.classList.add('active');
+            activeCategory = '';
+            fetchFoodMenu();
+          });
+        }
+      } catch (e) {
+        console.error('Failed loading categories', e);
+      }
+    }
+
+    async function fetchFoodMenu() {
+      const loader = document.getElementById('food-items-loading');
+      const grid = document.getElementById('food-items-grid');
+      const noItems = document.getElementById('no-items-placeholder');
+
+      loader.style.display = 'block';
+      grid.style.display = 'none';
+      noItems.style.display = 'none';
+
+      let url = `/api/food/items?`;
+      const params = new URLSearchParams();
+      if (activeCategory) params.append('category_id', activeCategory);
+      if (activeFoodType) params.append('food_type', activeFoodType);
+      if (searchQuery) params.append('search', searchQuery);
+      if (activeSort) params.append('sort', activeSort);
+      if (availableOnly) params.append('available_only', 'true');
+
+      try {
+        const res = await fetch(url + params.toString());
+        const data = await res.json();
+        loader.style.display = 'none';
+
+        if (data.success && data.items && data.items.length > 0) {
+          allDishes = data.items;
+          renderDishes(data.items);
+          grid.style.display = 'flex';
+        } else {
+          noItems.style.display = 'block';
+        }
+      } catch (e) {
+        loader.style.display = 'none';
+        showToast('Error', 'Failed to fetch food items.', 'danger');
+      }
+    }
+
+    function renderDishes(dishes) {
+      const grid = document.getElementById('food-items-grid');
+      const cart = getCart();
+
+      grid.innerHTML = dishes.map(dish => {
+        const inCartItem = cart.find(c => c.id === dish.id);
+        const inCartQty = inCartItem ? inCartItem.quantity : 0;
+        const isOutOfStock = !dish.is_available || dish.stock_quantity <= 0;
+        const isLowStock = dish.stock_quantity > 0 && dish.stock_quantity <= dish.min_threshold;
+
+        let stockBadge = '';
+        if (isOutOfStock) {
+          stockBadge = `<span class="badge bg-danger">Sold Out</span>`;
+        } else if (isLowStock) {
+          stockBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Only ${dish.stock_quantity} Left!</span>`;
+        }
+
+        return `
+          <div class="col-md-6 col-lg-4 col-xl-3">
+            <div class="food-card ${isOutOfStock ? 'opacity-75' : ''}">
+              <div class="food-card-img-wrapper cursor-pointer" onclick="openDishModal(${dish.id})">
+                <img src="${dish.image_url}" class="food-card-img" alt="${dish.name}">
+                ${isOutOfStock ? '<div class="position-absolute top-50 start-50 translate-middle badge bg-dark fs-6 px-3 py-2">SOLD OUT</div>' : ''}
+              </div>
+              <div class="food-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge-${dish.food_type}">
+                    <i class="bi bi-record-circle-fill"></i> ${dish.food_type.toUpperCase()}
+                  </span>
+                  <div>
+                    ${stockBadge}
+                    <span class="small text-muted ms-1"><i class="bi bi-star-fill text-warning me-1"></i>${dish.rating_avg}</span>
+                  </div>
+                </div>
+                <h5 class="food-title cursor-pointer" onclick="openDishModal(${dish.id})">${dish.name}</h5>
+                <p class="food-desc">${dish.description || ''}</p>
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                  <div class="food-price">${formatPrice(dish.price)}</div>
+                  ${
+                    isOutOfStock
+                      ? `<button class="btn btn-secondary btn-sm" disabled>Sold Out</button>`
+                      : inCartQty > 0
+                        ? `
+                          <div class="qty-btn-group">
+                            <button class="qty-btn" onclick="handleCardQtyChange(${dish.id}, -1)">-</button>
+                            <span class="qty-display">${inCartQty}</span>
+                            <button class="qty-btn" onclick="handleCardQtyChange(${dish.id}, 1)">+</button>
+                          </div>
+                        `
+                        : `
+                          <button class="btn btn-primary btn-sm px-3" onclick='handleAddToCart(${JSON.stringify(dish)})'>
+                            <i class="bi bi-plus-lg me-1"></i> Add
+                          </button>
+                        `
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleAddToCart(dish) {
+      addToCart(dish, 1);
+      renderDishes(allDishes);
+    }
+
+    function handleCardQtyChange(dishId, delta) {
+      updateCartItemQty(dishId, delta);
+      renderDishes(allDishes);
+    }
+
+    function openDishModal(dishId) {
+      const dish = allDishes.find(d => d.id === dishId);
+      if (!dish) return;
+      currentSelectedDish = dish;
+
+      document.getElementById('modal-dish-img').src = dish.image_url;
+      document.getElementById('modal-dish-name').textContent = dish.name;
+      document.getElementById('modal-dish-desc').textContent = dish.description || 'Deliciously prepared in our campus canteen kitchen.';
+      document.getElementById('modal-dish-price').textContent = formatPrice(dish.price);
+      document.getElementById('modal-dish-rating').textContent = dish.rating_avg;
+
+      const badge = document.getElementById('modal-dish-badge');
+      badge.className = `badge-${dish.food_type}`;
+      badge.innerHTML = `<i class="bi bi-record-circle-fill"></i> ${dish.food_type.toUpperCase()}`;
+
+      const stockStatus = document.getElementById('modal-stock-status');
+      const addBtn = document.getElementById('modal-add-btn');
+
+      if (!dish.is_available || dish.stock_quantity <= 0) {
+        stockStatus.className = 'small fw-semibold text-danger';
+        stockStatus.innerHTML = '<i class="bi bi-x-circle me-1"></i> Sold Out for Today';
+        addBtn.disabled = true;
+        addBtn.textContent = 'Currently Unavailable';
+      } else {
+        stockStatus.className = 'small fw-semibold text-success';
+        stockStatus.innerHTML = `<i class="bi bi-check2-circle me-1"></i> In Stock (${dish.stock_quantity} available)`;
+        addBtn.disabled = false;
+        addBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i> Add to Cart';
+      }
+
+      dishModal.show();
+    }
+
+    function resetFilters() {
+      activeCategory = '';
+      activeFoodType = '';
+      searchQuery = '';
+      document.getElementById('menu-search-input').value = '';
+      document.querySelectorAll('#dietary-filters button').forEach(b => b.classList.remove('active'));
+      document.querySelector('#dietary-filters button[data-food-type=""]').classList.add('active');
+      document.querySelectorAll('.category-pill').forEach(b => b.classList.remove('active'));
+      document.querySelector('.category-pill[data-category=""]').classList.add('active');
+      fetchFoodMenu();
+    }
+
+    function debounce(func, delay) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), delay);
+      };
+    }
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Order Tracking | Smart Canteen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-light">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-canteen sticky-top bg-white">
+    <div class="container">
+      <a class="navbar-brand" href="/index.html">
+        <i class="bi bi-cup-hot-fill text-primary fs-3"></i>
+        <span>SC<span class="text-dark">MS</span></span>
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <a href="/my-orders.html" class="btn btn-outline-secondary btn-sm"><i class="bi bi-clock-history me-1"></i> Order History</a>
+        <div id="navbar-auth-links" class="d-flex align-items-center"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-5">
+    <div class="container" style="max-width: 860px;">
+      
+      <!-- Live Real-Time Banner Alert -->
+      <div id="ready-celebration-banner" class="alert alert-success border-0 shadow-lg p-4 rounded-4 mb-4 text-center d-none" style="background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%); color: white;">
+        <div class="display-5 mb-2"><i class="bi bi-bell-fill"></i></div>
+        <h3 class="fw-bold mb-1">🎉 Ding! Your Food is READY for Pickup!</h3>
+        <p class="mb-0 fs-6 opacity-90">Please proceed to <strong>Canteen Express Counter #2</strong> with your 4-digit pickup code.</p>
+      </div>
+
+      <!-- Loading State -->
+      <div id="track-loader" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-muted mt-2">Loading live order status...</p>
+      </div>
+
+      <!-- Order Tracking Details Container -->
+      <div id="track-details-card" class="card border-0 shadow-sm rounded-4 overflow-hidden d-none">
+        <!-- Top Status Bar -->
+        <div class="p-4 bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge bg-primary text-white px-2 py-1 small">LIVE TRACKING</span>
+              <span class="text-muted small" id="track-order-date">Date Time</span>
+            </div>
+            <h4 class="fw-bold mb-0 text-dark">Order <span id="track-order-id-label">#T-100</span></h4>
+          </div>
+
+          <div class="text-end">
+            <span id="track-current-status-badge" class="badge-status-placed fs-6">PLACED</span>
+            <div class="text-muted small mt-1" id="track-eta-text"><i class="bi bi-clock me-1"></i>Order placed • Waiting for confirmation</div>
+          </div>
+        </div>
+
+        <!-- Stepper Component -->
+        <div class="px-4 py-3 bg-white">
+          <div class="tracking-stepper">
+            <div class="tracking-progress-line" id="tracking-progress-fill" style="width: 12%;"></div>
+            
+            <!-- Step 1: Placed -->
+            <div class="step-node active" id="step-node-placed">
+              <div class="step-icon-circle"><i class="bi bi-receipt"></i></div>
+              <div class="step-label">Order Placed</div>
+            </div>
+
+            <!-- Step 2: Accepted -->
+            <div class="step-node" id="step-node-preparing">
+              <div class="step-icon-circle"><i class="bi bi-check2-circle"></i></div>
+              <div class="step-label">Order Accepted</div>
+            </div>
+
+            <!-- Step 3: Ready -->
+            <div class="step-node" id="step-node-ready">
+              <div class="step-icon-circle"><i class="bi bi-bell"></i></div>
+              <div class="step-label">Ready for Pickup</div>
+            </div>
+
+            <!-- Step 4: Completed -->
+            <div class="step-node" id="step-node-completed">
+              <div class="step-icon-circle"><i class="bi bi-bag-check"></i></div>
+              <div class="step-label">Completed</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Token Callout Block -->
+        <div class="p-4 bg-light border-top border-bottom">
+          <div class="row align-items-center gy-3">
+            <div class="col-md-6">
+              <div class="token-card">
+                <span class="small text-uppercase opacity-75 d-block">Digital Pickup Token</span>
+                <div class="token-number" id="track-token-display">T-000</div>
+                <div class="small opacity-75">Show this token at the counter</div>
+                <div class="verification-pin" id="track-pin-display">PIN: 0000</div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="ps-md-3">
+                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-info-circle text-primary me-2"></i>Express Counter Pickup Instructions</h6>
+                <ul class="text-muted small ps-3 mb-3">
+                  <li class="mb-1">Stay seated or wait in the common hall until the bell chimes.</li>
+                  <li class="mb-1">When status turns green <strong>"Ready for Pickup"</strong>, approach Counter #2.</li>
+                  <li class="mb-1">Give your 4-digit security PIN to the staff member.</li>
+                  <li>Enjoy your fresh, hot meal!</li>
+                </ul>
+
+                <div class="p-3 bg-white rounded-3 border">
+                  <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Payment Mode:</span>
+                    <strong class="text-dark text-uppercase" id="track-payment-method">CAMPUS WALLET</strong>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted">
+                    <span>Transaction ID:</span>
+                    <strong class="text-dark" id="track-transaction-id">TXN-000000</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ordered Items Summary -->
+        <div class="p-4 bg-white">
+          <h5 class="fw-bold mb-3">Order Items</h5>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Item</th>
+                  <th class="text-center">Qty</th>
+                  <th class="text-end">Unit Price</th>
+                  <th class="text-end">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="track-items-table-body"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" class="text-end text-muted">Item Subtotal</td>
+                  <td class="text-end fw-semibold" id="track-subtotal">₹0.00</td>
+                </tr>
+                <tr>
+                  <td colspan="3" class="text-end text-muted">Taxes (5% GST)</td>
+                  <td class="text-end fw-semibold" id="track-tax">₹0.00</td>
+                </tr>
+                <tr id="track-discount-row" style="display: none;">
+                  <td colspan="3" class="text-end text-success">Campus Discount</td>
+                  <td class="text-end fw-semibold text-success" id="track-discount">-₹0.00</td>
+                </tr>
+                <tr class="table-light">
+                  <td colspan="3" class="text-end fw-bold fs-6">Grand Total</td>
+                  <td class="text-end fw-bold fs-5 text-primary" id="track-total">₹0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Actions Footer -->
+        <div class="p-4 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <button id="btn-cancel-order" class="btn btn-outline-danger btn-sm" onclick="handleCancelOrder()" style="display: none;">
+              <i class="bi bi-x-circle me-1"></i> Cancel Order
+            </button>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm" onclick="printReceipt()">
+              <i class="bi bi-printer me-1"></i> Print Receipt
+            </button>
+            <a href="/menu.html" class="btn btn-primary btn-sm">
+              <i class="bi bi-plus-lg me-1"></i> Order More Food
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Printable Thermal Receipt Container (Hidden on screen, visible during window.print()) -->
+  <div id="printable-receipt" style="display: none;">
+    <div style="text-align: center; font-family: monospace; padding: 15px;">
+      <h3 style="margin-bottom: 2px;">SCMS CANTEEN</h3>
+      <p style="margin: 0; font-size: 11px;">College Student Food Court</p>
+      <hr style="border-top: 1px dashed #000; margin: 10px 0;">
+      <div style="font-size: 24px; font-weight: bold;" id="print-token">TOKEN #T-100</div>
+      <div style="font-size: 14px; margin-bottom: 5px;" id="print-pin">PIN: 0000</div>
+      <div style="font-size: 11px; text-align: left;" id="print-meta"></div>
+      <hr style="border-top: 1px dashed #000; margin: 10px 0;">
+      <table style="width: 100%; font-size: 11px; text-align: left;" id="print-items"></table>
+      <hr style="border-top: 1px dashed #000; margin: 10px 0;">
+      <div style="text-align: right; font-size: 14px; font-weight: bold;" id="print-total"></div>
+      <p style="margin-top: 15px; font-size: 10px;">Thank you! Have a great campus day!</p>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+
+  <script>
+    let currentOrder = null;
+    let orderIdOrToken = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      orderIdOrToken = urlParams.get('id') || urlParams.get('token');
+
+      if (!orderIdOrToken) {
+        showToast('No Order Specified', 'Redirecting to your order history...', 'warning');
+        setTimeout(() => window.location.href = '/my-orders.html', 1500);
+        return;
+      }
+
+      await loadOrderDetails();
+
+      // Show welcome toast if just placed
+      if (urlParams.get('placed')) {
+        showToast('Order Placed!', 'Your order has been sent to the kitchen.', 'success');
+      }
+
+      // Polling fallback for serverless environments (e.g. Vercel) where WebSockets are unavailable
+      setInterval(() => {
+        if (currentOrder && ['placed', 'preparing', 'ready'].includes(currentOrder.order_status)) {
+          loadOrderDetails();
+        }
+      }, 8000);
+    });
+
+    // Real-Time Socket hook from socket-client.js
+    window.onOrderStatusUpdated = function(data) {
+      if (currentOrder && (data.orderId == currentOrder.id || data.order?.order_token == currentOrder.order_token)) {
+        console.log('🔄 Live Order status updated on tracking screen to:', data.status);
+        updateOrderUI({ ...currentOrder, order_status: data.status, updated_at: data.timestamp });
+      }
+    };
+
+    async function loadOrderDetails() {
+      const loader = document.getElementById('track-loader');
+      const detailsCard = document.getElementById('track-details-card');
+
+      try {
+        const { ok, data } = await apiFetch(`/api/orders/track/${orderIdOrToken}`);
+        loader.style.display = 'none';
+
+        if (ok && data.success && data.order) {
+          currentOrder = data.order;
+          detailsCard.classList.remove('d-none');
+          updateOrderUI(data.order);
+        } else {
+          showToast('Order Not Found', data.message || 'Unable to find this order.', 'danger');
+        }
+      } catch (err) {
+        loader.style.display = 'none';
+        showToast('Error', 'Failed to retrieve order tracking info.', 'danger');
+      }
+    }
+
+    function updateOrderUI(order) {
+      currentOrder = order;
+
+      document.getElementById('track-order-id-label').textContent = `#${order.order_token}`;
+      document.getElementById('track-token-display').textContent = order.order_token;
+      document.getElementById('track-pin-display').textContent = `PIN: ${order.verification_code}`;
+      document.getElementById('track-order-date').textContent = new Date(order.created_at).toLocaleString();
+      document.getElementById('track-payment-method').textContent = `${order.payment_method} (${order.payment_status})`;
+      document.getElementById('track-transaction-id').textContent = order.transaction_id || 'N/A';
+
+      // Update Status Badge & Stepper
+      const statusBadge = document.getElementById('track-current-status-badge');
+      statusBadge.className = `badge-status-${order.order_status} fs-6`;
+      statusBadge.textContent = order.order_status === 'preparing' ? 'ACCEPTED' : order.order_status.toUpperCase();
+
+      const celebration = document.getElementById('ready-celebration-banner');
+      const cancelBtn = document.getElementById('btn-cancel-order');
+      const etaText = document.getElementById('track-eta-text');
+
+      // Cancel button allowed only in 'placed' status
+      if (order.order_status === 'placed') {
+        cancelBtn.style.display = 'inline-block';
+      } else {
+        cancelBtn.style.display = 'none';
+      }
+
+      // Stepper node logic
+      const nodes = {
+        placed: document.getElementById('step-node-placed'),
+        preparing: document.getElementById('step-node-preparing'),
+        ready: document.getElementById('step-node-ready'),
+        completed: document.getElementById('step-node-completed')
+      };
+
+      const fill = document.getElementById('tracking-progress-fill');
+
+      // Reset nodes
+      Object.values(nodes).forEach(n => {
+        n.classList.remove('active', 'completed');
+      });
+
+      if (order.order_status === 'placed') {
+        fill.style.width = '12%';
+        nodes.placed.classList.add('active');
+        celebration.classList.add('d-none');
+        etaText.innerHTML = '<i class="bi bi-clock me-1"></i> Order placed • Waiting for canteen staff confirmation';
+      } else if (order.order_status === 'preparing') {
+        fill.style.width = '42%';
+        nodes.placed.classList.add('completed');
+        nodes.preparing.classList.add('active');
+        celebration.classList.add('d-none');
+        etaText.innerHTML = '<i class="bi bi-check2-circle text-info me-1"></i> Order accepted • Being packed for pickup';
+      } else if (order.order_status === 'ready') {
+        fill.style.width = '75%';
+        nodes.placed.classList.add('completed');
+        nodes.preparing.classList.add('completed');
+        nodes.ready.classList.add('active');
+        celebration.classList.remove('d-none');
+        etaText.innerHTML = '<i class="bi bi-bell-fill text-success me-1"></i> <strong>READY FOR PICKUP AT COUNTER #2!</strong>';
+      } else if (order.order_status === 'completed') {
+        fill.style.width = '100%';
+        nodes.placed.classList.add('completed');
+        nodes.preparing.classList.add('completed');
+        nodes.ready.classList.add('completed');
+        nodes.completed.classList.add('completed');
+        celebration.classList.add('d-none');
+        etaText.innerHTML = '<i class="bi bi-check2-all text-success me-1"></i> Delivered & Picked Up';
+      } else if (order.order_status === 'cancelled') {
+        fill.style.width = '0%';
+        celebration.classList.add('d-none');
+        etaText.innerHTML = '<i class="bi bi-x-circle text-danger me-1"></i> This order was cancelled.';
+      }
+
+      // Render items table
+      const tbody = document.getElementById('track-items-table-body');
+      tbody.innerHTML = (order.items || []).map(item => `
+        <tr>
+          <td>
+            <div class="fw-semibold text-dark">${item.item_name}</div>
+            <span class="badge-${item.food_type || 'veg'}" style="font-size: 0.65rem;">
+              <i class="bi bi-record-circle-fill"></i> ${(item.food_type || 'VEG').toUpperCase()}
+            </span>
+          </td>
+          <td class="text-center fw-bold text-primary">${item.quantity}</td>
+          <td class="text-end text-muted">${formatPrice(item.unit_price)}</td>
+          <td class="text-end fw-semibold">${formatPrice(item.subtotal)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('track-subtotal').textContent = formatPrice(order.total_amount);
+      document.getElementById('track-tax').textContent = formatPrice(order.tax_amount);
+
+      const discountRow = document.getElementById('track-discount-row');
+      if (parseFloat(order.discount_amount) > 0) {
+        discountRow.style.display = 'table-row';
+        document.getElementById('track-discount').textContent = `-${formatPrice(order.discount_amount)}`;
+      } else {
+        discountRow.style.display = 'none';
+      }
+
+      document.getElementById('track-total').textContent = formatPrice(order.final_amount);
+    }
+
+    async function handleCancelOrder() {
+      if (!confirm('Are you sure you want to cancel this order? Item stocks will be restored and wallet payments refunded.')) {
+        return;
+      }
+
+      try {
+        const { ok, data } = await apiFetch(`/api/orders/${currentOrder.id}/cancel`, {
+          method: 'POST'
+        });
+
+        if (ok && data.success) {
+          showToast('Order Cancelled', data.message, 'info');
+          await loadOrderDetails();
+        } else {
+          showToast('Cannot Cancel', data.message || 'Failed to cancel order.', 'danger');
+        }
+      } catch (err) {
+        showToast('Error', 'Failed to cancel order.', 'danger');
+      }
+    }
+
+    function printReceipt() {
+      if (!currentOrder) return;
+      document.getElementById('print-token').textContent = `TOKEN #${currentOrder.order_token}`;
+      document.getElementById('print-pin').textContent = `SECURITY PIN: ${currentOrder.verification_code}`;
+      document.getElementById('print-meta').innerHTML = `
+        Date: ${new Date(currentOrder.created_at).toLocaleString()}<br>
+        Customer: ${currentOrder.user_name || 'Student'}<br>
+        Payment: ${currentOrder.payment_method.toUpperCase()} (${currentOrder.payment_status})<br>
+        Txn: ${currentOrder.transaction_id || ''}
+      `;
+
+      let tableHtml = '';
+      (currentOrder.items || []).forEach(i => {
+        tableHtml += `<tr><td>${i.quantity}x ${i.item_name}</td><td style="text-align:right;">${formatPrice(i.subtotal)}</td></tr>`;
+      });
+      document.getElementById('print-items').innerHTML = tableHtml;
+      document.getElementById('print-total').textContent = `TOTAL: ${formatPrice(currentOrder.final_amount)}`;
+
+      const printElem = document.getElementById('printable-receipt');
+      printElem.style.display = 'block';
+      window.print();
+      printElem.style.display = 'none';
+    }
+  </script>
+</body>
+</html>
+

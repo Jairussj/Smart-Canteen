@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kitchen Display System | Staff Panel</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { background: #0f172a; color: #f1f5f9; }
+    .kds-navbar { background: #1e293b; border-bottom: 1px solid #334155; }
+    .kds-navbar .navbar-brand { color: #0d9488 !important; }
+    .kds-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kds-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+    .kds-card.status-placed  { border-top: 4px solid #f59e0b; }
+    .kds-card.status-preparing { border-top: 4px solid #3b82f6; }
+    .kds-card.status-ready   { border-top: 4px solid #22c55e; animation: pulse-green 2s infinite; }
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.3); }
+      50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+    }
+    .status-btn { font-size: 0.75rem; font-weight: 700; border-radius: 50px; padding: 5px 14px; }
+    .timer-badge {
+      background: #334155;
+      border-radius: 50px;
+      padding: 3px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .token-badge {
+      background: #0d9488;
+      color: white;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 4px 14px;
+      letter-spacing: 1px;
+    }
+    .item-row {
+      border-bottom: 1px solid #334155;
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .col-filter-btn { background: #334155; border: none; color: #94a3b8; border-radius: 50px; padding: 6px 18px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+    .col-filter-btn.active { background: #0d9488; color: #fff; }
+    #orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1.25rem; }
+    .verify-pin-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar kds-navbar sticky-top">
+    <div class="container-fluid px-4">
+      <span class="navbar-brand fw-bold fs-5">
+        <i class="bi bi-fire me-2"></i>Kitchen Display System
+      </span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="badge bg-success" id="live-badge"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem"></i>LIVE</span>
+        <span class="text-secondary small" id="kds-clock"></span>
+        <div id="staff-name-badge" class="text-secondary small"></div>
+        <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="logout()">
+          <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid px-4 py-4">
+
+    <!-- Top Controls -->
+    <div class="row g-3 mb-4">
+      <!-- Filter Buttons -->
+      <div class="col-md-7">
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="col-filter-btn active" onclick="setFilter('active')" id="btn-filter-active">
+            <i class="bi bi-lightning-charge me-1"></i>Active Orders
+          </button>
+          <button class="col-filter-btn" onclick="setFilter('all')" id="btn-filter-all">
+            <i class="bi bi-grid me-1"></i>All Today
+          </button>
+          <button class="col-filter-btn" onclick="setFilter('placed')" id="btn-filter-placed">
+            <i class="bi bi-receipt me-1"></i>New Orders
+          </button>
+          <button class="col-filter-btn" onclick="setFilter('preparing')" id="btn-filter-preparing">
+            <i class="bi bi-check2-circle me-1"></i>Accepted
+          </button>
+          <button class="col-filter-btn" onclick="setFilter('ready')" id="btn-filter-ready">
+            <i class="bi bi-bell me-1"></i>Ready
+          </button>
+        </div>
+      </div>
+
+      <!-- Pickup PIN Verifier -->
+      <div class="col-md-5">
+        <div class="verify-pin-box">
+          <div class="small text-secondary mb-2 fw-semibold"><i class="bi bi-shield-check me-1 text-success"></i>Verify Pickup PIN / Token</div>
+          <div class="input-group">
+            <input type="text" id="verify-pin-input" class="form-control bg-dark text-white border-secondary"
+              placeholder="Enter 4-digit PIN or T-token" style="font-size:1rem; letter-spacing:3px; font-weight:700;">
+            <button class="btn btn-success px-3 fw-bold" onclick="verifyPin()">
+              <i class="bi bi-check2-circle me-1"></i>Verify
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Stats Row -->
+    <div class="row g-3 mb-4" id="stats-row">
+      <div class="col-6 col-md-3">
+        <div class="kds-card p-3 text-center">
+          <div class="fs-2 fw-bold text-warning" id="stat-placed">0</div>
+          <div class="text-secondary small">New Orders</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kds-card p-3 text-center">
+          <div class="fs-2 fw-bold text-info" id="stat-preparing">0</div>
+          <div class="text-secondary small">Accepted</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kds-card p-3 text-center">
+          <div class="fs-2 fw-bold text-success" id="stat-ready">0</div>
+          <div class="text-secondary small">Ready</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kds-card p-3 text-center">
+          <div class="fs-2 fw-bold text-primary" id="stat-completed">0</div>
+          <div class="text-secondary small">Completed Today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Grid -->
+    <div id="kds-loader" class="text-center py-5">
+      <div class="spinner-border text-warning" role="status"></div>
+      <p class="text-secondary mt-2">Loading live orders...</p>
+    </div>
+    <div id="kds-empty" class="text-center py-5" style="display:none;">
+      <i class="bi bi-check2-all text-success" style="font-size:3rem;"></i>
+      <h4 class="mt-2 text-secondary">All caught up! No active orders.</h4>
+    </div>
+    <div id="orders-grid"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+
+  <script>
+    let currentFilter = 'active';
+    let allOrders = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Auth guard
+      const user = getCurrentUser();
+      if (!user || (user.role !== 'staff' && user.role !== 'admin')) {
+        window.location.href = '/login.html';
+        return;
+      }
+      document.getElementById('staff-name-badge').textContent = `👨‍🍳 ${user.name}`;
+
+      // Live clock
+      setInterval(() => {
+        document.getElementById('kds-clock').textContent = new Date().toLocaleTimeString();
+      }, 1000);
+
+      await fetchOrders();
+      // Auto-refresh every 10 seconds (supports serverless polling without WebSockets)
+      setInterval(fetchOrders, 10000);
+    });
+
+    // Real-time socket hook
+    window.onOrderStatusUpdated = function() { fetchOrders(); };
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.col-filter-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`btn-filter-${filter}`).classList.add('active');
+      renderOrders();
+    }
+
+    async function fetchOrders() {
+      try {
+        const { ok, data } = await apiFetch('/api/staff/orders?status=all');
+        document.getElementById('kds-loader').style.display = 'none';
+        if (ok && data.success) {
+          allOrders = data.orders || [];
+          updateStats();
+          renderOrders();
+        }
+      } catch (e) {
+        document.getElementById('kds-loader').style.display = 'none';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('stat-placed').textContent = allOrders.filter(o => o.order_status === 'placed').length;
+      document.getElementById('stat-preparing').textContent = allOrders.filter(o => o.order_status === 'preparing').length;
+      document.getElementById('stat-ready').textContent = allOrders.filter(o => o.order_status === 'ready').length;
+      document.getElementById('stat-completed').textContent = allOrders.filter(o => o.order_status === 'completed').length;
+    }
+
+    function renderOrders() {
+      const grid = document.getElementById('orders-grid');
+      const empty = document.getElementById('kds-empty');
+
+      let filtered = allOrders;
+      if (currentFilter === 'active') filtered = allOrders.filter(o => ['placed','preparing','ready'].includes(o.order_status));
+      else if (currentFilter !== 'all') filtered = allOrders.filter(o => o.order_status === currentFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      grid.innerHTML = filtered.map(order => {
+        const ageMs = Date.now() - new Date(order.created_at).getTime();
+        const ageMins = Math.floor(ageMs / 60000);
+        const statusColors = { placed: 'warning', preparing: 'info', ready: 'success', completed: 'secondary', cancelled: 'danger' };
+        const color = statusColors[order.order_status] || 'secondary';
+
+        let actions = '';
+        if (order.order_status === 'placed') {
+          actions = `<button class="btn btn-info status-btn" onclick="updateStatus(${order.id},'preparing')">
+            <i class="bi bi-check2-circle me-1"></i>Accept Order</button>`;
+        } else if (order.order_status === 'preparing') {
+          actions = `<button class="btn btn-success status-btn" onclick="updateStatus(${order.id},'ready')">
+            <i class="bi bi-bell me-1"></i>Mark Ready</button>`;
+        } else if (order.order_status === 'ready') {
+          actions = `<button class="btn btn-primary status-btn" onclick="updateStatus(${order.id},'completed')">
+            <i class="bi bi-bag-check me-1"></i>Complete</button>`;
+        }
+
+        const displayStatus = order.order_status === 'preparing' ? 'accepted' : order.order_status;
+
+        return `
+          <div class="kds-card status-${order.order_status} p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="token-badge">${order.order_token}</span>
+              <span class="timer-badge"><i class="bi bi-clock me-1"></i>${ageMins}m ago</span>
+            </div>
+
+            <div class="mb-2">
+              <div class="fw-bold">${order.user_name}</div>
+              <div class="text-secondary small">${order.college_id || ''} ${order.department ? '• ' + order.department : ''}</div>
+            </div>
+
+            <div class="mb-3">
+              ${(order.items || []).map(i => `
+                <div class="item-row">
+                  <span class="fw-semibold text-white">${i.quantity}× ${i.item_name}</span>
+                  <span class="badge bg-secondary text-capitalize">${i.food_type || 'veg'}</span>
+                </div>`).join('')}
+            </div>
+
+            ${order.special_instructions ? `<div class="alert alert-warning p-2 small mb-3"><i class="bi bi-info-circle me-1"></i>${order.special_instructions}</div>` : ''}
+
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="badge bg-${color} text-uppercase">${displayStatus}</span>
+                <span class="text-secondary small ms-2">PIN: <strong class="text-white">${order.verification_code}</strong></span>
+              </div>
+              <div class="d-flex gap-2">
+                ${actions}
+                ${['placed','preparing'].includes(order.order_status) ? `<button class="btn btn-outline-danger status-btn" onclick="updateStatus(${order.id},'cancelled')"><i class="bi bi-x"></i></button>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function updateStatus(orderId, status) {
+      const { ok, data } = await apiFetch(`/api/staff/orders/${orderId}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status })
+      });
+      if (ok && data.success) {
+        showToast('Updated!', data.message, 'success');
+        await fetchOrders();
+      } else {
+        showToast('Error', data.message || 'Failed to update status', 'danger');
+      }
+    }
+
+    async function verifyPin() {
+      const code = document.getElementById('verify-pin-input').value.trim();
+      if (!code) { showToast('Empty', 'Please enter a PIN or token.', 'warning'); return; }
+
+      const { ok, data } = await apiFetch('/api/staff/orders/verify-pickup', {
+        method: 'POST',
+        body: JSON.stringify({ codeOrToken: code })
+      });
+
+      if (ok && data.success) {
+        showToast('✅ Pickup Confirmed!', data.message, 'success', true);
+        document.getElementById('verify-pin-input').value = '';
+        await fetchOrders();
+      } else {
+        showToast('Not Found', data.message || 'Invalid code.', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>

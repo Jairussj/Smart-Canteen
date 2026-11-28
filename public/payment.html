@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Payment Gateway | Smart College Canteen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .payment-tab-btn {
+      border: 1px solid #dee2e6;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      background: #ffffff;
+      color: #333;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s;
+      width: 100%;
+      text-align: left;
+    }
+    .payment-tab-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(255, 107, 53, 0.15);
+    }
+    .wallet-card-chip {
+      background: linear-gradient(135deg, #1b998b 0%, #2ec4b6 100%);
+      color: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-canteen sticky-top bg-white">
+    <div class="container">
+      <a class="navbar-brand" href="/index.html">
+        <i class="bi bi-cup-hot-fill text-primary fs-3"></i>
+        <span>SC<span class="text-dark">MS</span></span>
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="text-muted small"><i class="bi bi-lock-fill text-success me-1"></i> 256-Bit SSL Encrypted Payment</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-5">
+    <div class="container" style="max-width: 900px;">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+          <a href="/cart.html" class="text-decoration-none text-muted small"><i class="bi bi-arrow-left me-1"></i> Back to Tray</a>
+          <h2 class="fw-bold mt-1">Select Payment Method</h2>
+        </div>
+        <div class="text-end">
+          <span class="text-muted small d-block">Amount Payable</span>
+          <span class="fs-3 fw-bold text-primary" id="payment-total-amount">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Payment Options Selector -->
+        <div class="col-md-5">
+          <div class="d-flex flex-column gap-3">
+            <button class="payment-tab-btn active" onclick="selectPaymentMethod('upi')">
+              <div class="bg-primary text-white p-2 rounded-3 fs-4"><i class="bi bi-qr-code-scan"></i></div>
+              <div>
+                <div class="fw-bold">UPI / QR Code</div>
+                <small class="text-muted">Google Pay, PhonePe, Paytm</small>
+              </div>
+            </button>
+
+            <button class="payment-tab-btn" onclick="selectPaymentMethod('card')">
+              <div class="bg-info text-white p-2 rounded-3 fs-4"><i class="bi bi-credit-card-2-front"></i></div>
+              <div>
+                <div class="fw-bold">Debit / Credit Card</div>
+                <small class="text-muted">Visa, Mastercard, RuPay</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Details & Form Panel -->
+        <div class="col-md-7">
+          <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+
+            <!-- 1. UPI Panel -->
+            <div id="panel-upi" class="payment-panel d-none text-center">
+              <h6 class="fw-bold mb-3">Scan Dynamic UPI QR Code</h6>
+              <div class="p-3 bg-light rounded-4 d-inline-block border mb-3">
+                <!-- Dynamic Mock QR Code using SVG -->
+                <svg width="180" height="180" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="img-fluid">
+                  <rect width="100" height="100" fill="white"/>
+                  <!-- Top Left Finder -->
+                  <rect x="5" y="5" width="28" height="28" stroke="black" stroke-width="4" fill="white"/>
+                  <rect x="11" y="11" width="16" height="16" fill="black"/>
+                  <!-- Top Right Finder -->
+                  <rect x="67" y="5" width="28" height="28" stroke="black" stroke-width="4" fill="white"/>
+                  <rect x="73" y="11" width="16" height="16" fill="black"/>
+                  <!-- Bottom Left Finder -->
+                  <rect x="5" y="67" width="28" height="28" stroke="black" stroke-width="4" fill="white"/>
+                  <rect x="11" y="73" width="16" height="16" fill="black"/>
+                  <!-- Data patterns -->
+                  <rect x="38" y="8" width="6" height="6" fill="#ff6b35"/>
+                  <rect x="48" y="12" width="8" height="6" fill="black"/>
+                  <rect x="40" y="24" width="8" height="8" fill="black"/>
+                  <rect x="52" y="24" width="8" height="6" fill="black"/>
+                  <rect x="10" y="40" width="8" height="8" fill="black"/>
+                  <rect x="22" y="42" width="6" height="6" fill="black"/>
+                  <rect x="36" y="38" width="10" height="8" fill="#ff6b35"/>
+                  <rect x="50" y="38" width="8" height="10" fill="black"/>
+                  <rect x="68" y="42" width="8" height="6" fill="black"/>
+                  <rect x="80" y="38" width="8" height="8" fill="black"/>
+                  <rect x="38" y="54" width="8" height="8" fill="black"/>
+                  <rect x="50" y="54" width="10" height="6" fill="black"/>
+                  <rect x="68" y="56" width="6" height="8" fill="#ff6b35"/>
+                  <rect x="82" y="56" width="6" height="6" fill="black"/>
+                  <rect x="40" y="70" width="8" height="8" fill="black"/>
+                  <rect x="54" y="68" width="6" height="10" fill="black"/>
+                  <rect x="68" y="72" width="8" height="8" fill="black"/>
+                  <rect x="80" y="70" width="8" height="8" fill="#ff6b35"/>
+                  <rect x="42" y="84" width="6" height="6" fill="black"/>
+                  <rect x="54" y="84" width="8" height="6" fill="black"/>
+                  <rect x="68" y="86" width="10" height="6" fill="black"/>
+                </svg>
+              </div>
+              <p class="small text-muted mb-3">Scan using Google Pay, PhonePe, or Paytm.<br>UPI ID: <strong>canteen.college@icici</strong></p>
+              <button class="btn btn-primary w-100 py-3 fs-6 fw-bold shadow" onclick="executePayment('upi')">
+                <i class="bi bi-shield-check me-2"></i> Simulate Successful UPI Payment
+              </button>
+            </div>
+
+            <!-- Card Panel -->
+            <div id="panel-card" class="payment-panel d-none">
+              <h6 class="fw-bold mb-3">Debit or Credit Card</h6>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Card Number</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-credit-card text-muted"></i></span>
+                  <input type="text" class="form-control" placeholder="4111 2222 3333 4444" value="4532 8200 9182 3412">
+                </div>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-7">
+                  <label class="form-label small fw-semibold">Expiry Date</label>
+                  <input type="text" class="form-control" placeholder="MM/YY" value="08/29">
+                </div>
+                <div class="col-5">
+                  <label class="form-label small fw-semibold">CVV / CVC</label>
+                  <input type="password" class="form-control" placeholder="123" maxlength="3" value="892">
+                </div>
+              </div>
+              <div class="mb-4">
+                <label class="form-label small fw-semibold">Cardholder Name</label>
+                <input type="text" id="cardholder-name-input" class="form-control" placeholder="Name on card" value="Student Card">
+              </div>
+              <button class="btn btn-primary w-100 py-3 fs-6 fw-bold shadow" onclick="executePayment('card')">
+                <i class="bi bi-lock-fill me-2"></i> Pay & Authorize Card
+              </button>
+            </div>
+
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Processing Payment Modal -->
+  <div class="modal fade" id="processingModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 p-5 text-center">
+        <div class="spinner-border text-primary mx-auto mb-3" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
+        <h4 class="fw-bold mb-2">Processing Payment...</h4>
+        <p class="text-muted small mb-0">Communicating with banking gateway and sending your token to the canteen kitchen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+
+  <script>
+    let checkoutData = null;
+    let selectedMethod = 'upi';
+    let processingModal = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      processingModal = new bootstrap.Modal(document.getElementById('processingModal'));
+
+      // Check auth
+      const user = getCurrentUser();
+      if (!user) {
+        window.location.href = '/login.html?redirect=/payment.html';
+        return;
+      }
+
+      // Check checkout data
+      const stored = sessionStorage.getItem('canteen_checkout_data');
+      if (!stored) {
+        window.location.href = '/cart.html';
+        return;
+      }
+      checkoutData = JSON.parse(stored);
+
+      document.getElementById('payment-total-amount').textContent = formatPrice(checkoutData.finalAmount);
+
+      // Pre-fill card holder name
+      const cardholderInput = document.getElementById('cardholder-name-input');
+      if (cardholderInput) cardholderInput.value = user.name || 'Student Card';
+
+      // Show UPI panel by default (first tab is active)
+      document.getElementById('panel-upi').classList.remove('d-none');
+    });
+
+    function selectPaymentMethod(method) {
+      selectedMethod = method;
+      document.querySelectorAll('.payment-tab-btn').forEach(btn => btn.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      document.querySelectorAll('.payment-panel').forEach(p => p.classList.add('d-none'));
+      document.getElementById(`panel-${method}`).classList.remove('d-none');
+    }
+
+    async function executePayment(method) {
+      const cart = getCart();
+      if (!cart || cart.length === 0) {
+        showToast('Cart Empty', 'Your cart is empty.', 'warning');
+        window.location.href = '/menu.html';
+        return;
+      }
+
+      processingModal.show();
+
+      const payload = {
+        items: cart.map(i => ({ food_id: i.id, quantity: i.quantity })),
+        payment_method: method,
+        pickup_type: checkoutData.pickupType || 'immediate',
+        scheduled_time: checkoutData.pickupType === 'immediate' ? null : checkoutData.pickupType,
+        special_instructions: checkoutData.specialInstructions || null
+      };
+
+      try {
+        const { ok, data } = await apiFetch('/api/orders', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        // Delay 1.2s for pleasant simulated payment authorization
+        setTimeout(() => {
+          processingModal.hide();
+
+          if (ok && data.success && data.order) {
+            clearCart();
+            sessionStorage.removeItem('canteen_checkout_data');
+            playNotificationSound('ready');
+            // Redirect to live order tracking
+            window.location.href = `/track-order.html?id=${data.order.id}&placed=true`;
+          } else {
+            showToast('Order Failed', data.message || 'Payment could not be processed.', 'danger');
+          }
+        }, 1200);
+
+      } catch (err) {
+        processingModal.hide();
+        showToast('Error', 'Network error placing order.', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>
+

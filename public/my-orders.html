@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders | Smart College Canteen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-light">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-canteen sticky-top bg-white">
+    <div class="container">
+      <a class="navbar-brand" href="/index.html">
+        <i class="bi bi-cup-hot-fill text-primary fs-3"></i>
+        <span>SC<span class="text-dark">MS</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#canteenNavbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="canteenNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item">
+            <a class="nav-link" href="/index.html"><i class="bi bi-house-door me-1"></i> Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/menu.html"><i class="bi bi-grid me-1"></i> Food Menu</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/my-orders.html"><i class="bi bi-clock-history me-1"></i> My Orders</a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-3">
+          <a href="/cart.html" class="btn btn-outline-secondary position-relative rounded-pill px-3 py-2 border-0 bg-light">
+            <i class="bi bi-cart3 fs-5 text-dark"></i>
+            <span class="cart-badge cart-badge-count" style="display: none;">0</span>
+          </a>
+          <div id="navbar-auth-links" class="d-flex align-items-center"></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-5">
+    <div class="container" style="max-width: 900px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h2 class="fw-bold mb-1"><i class="bi bi-clock-history me-2 text-primary"></i>My Order History</h2>
+          <p class="text-muted small mb-0">Track real-time status, download thermal receipts, and rate dishes.</p>
+        </div>
+        <a href="/menu.html" class="btn btn-primary btn-sm px-3">
+          <i class="bi bi-plus-lg me-1"></i> Place New Order
+        </a>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="d-flex gap-2 mb-4 overflow-x-auto pb-2" id="order-tabs">
+        <button class="btn btn-outline-primary btn-sm rounded-pill active" onclick="filterOrders('all')">All Orders</button>
+        <button class="btn btn-outline-primary btn-sm rounded-pill" onclick="filterOrders('active')">Active Tracking</button>
+        <button class="btn btn-outline-primary btn-sm rounded-pill" onclick="filterOrders('completed')">Completed</button>
+        <button class="btn btn-outline-primary btn-sm rounded-pill" onclick="filterOrders('cancelled')">Cancelled</button>
+      </div>
+
+      <!-- Loading State -->
+      <div id="orders-loader" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-muted mt-2">Fetching your orders...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div id="no-orders-state" class="text-center py-5 bg-white rounded-4 border shadow-sm" style="display: none;">
+        <i class="bi bi-receipt text-muted" style="font-size: 3.5rem;"></i>
+        <h4 class="fw-bold mt-2">No orders found</h4>
+        <p class="text-muted small mb-4">You have not placed any orders matching this filter.</p>
+        <a href="/menu.html" class="btn btn-primary btn-sm px-4">Browse Menu</a>
+      </div>
+
+      <!-- Orders List Container -->
+      <div id="orders-list-container" class="d-flex flex-column gap-3" style="display: none;"></div>
+    </div>
+  </main>
+
+  <!-- Review Modal -->
+  <div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Rate & Review Food</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div id="review-dish-info" class="p-3 bg-light rounded-3 mb-3">
+          <strong id="review-dish-name">Dish Name</strong>
+        </div>
+
+        <div class="mb-3 text-center">
+          <label class="form-label small fw-semibold d-block">Your Rating</label>
+          <div class="d-flex justify-content-center gap-2 fs-3 text-warning cursor-pointer" id="star-rating-box">
+            <i class="bi bi-star-fill star-item" data-val="1"></i>
+            <i class="bi bi-star-fill star-item" data-val="2"></i>
+            <i class="bi bi-star-fill star-item" data-val="3"></i>
+            <i class="bi bi-star-fill star-item" data-val="4"></i>
+            <i class="bi bi-star-fill star-item" data-val="5"></i>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Feedback / Comments</label>
+          <textarea id="review-comment-input" class="form-control" rows="3" placeholder="How did you like the taste, spice, freshness?"></textarea>
+        </div>
+
+        <button class="btn btn-primary w-100 py-2 fw-bold" onclick="submitReviewAction()">
+          Submit Feedback
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/socket-client.js"></script>
+
+  <script>
+    let myOrders = [];
+    let currentFilter = 'all';
+    let reviewModal = null;
+    let selectedRating = 5;
+    let reviewTarget = { orderId: null, foodId: null };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+
+      // Check auth
+      const user = getCurrentUser();
+      if (!user) {
+        window.location.href = '/login.html?redirect=/my-orders.html';
+        return;
+      }
+
+      setupStarListeners();
+      await fetchOrders();
+      setInterval(fetchOrders, 12000);
+    });
+
+    // Real-Time Socket hook
+    window.onOrderStatusUpdated = function(data) {
+      console.log('Order status updated event on My Orders:', data);
+      fetchOrders();
+    };
+
+    async function fetchOrders() {
+      const loader = document.getElementById('orders-loader');
+      const container = document.getElementById('orders-list-container');
+      const emptyState = document.getElementById('no-orders-state');
+
+      try {
+        const { ok, data } = await apiFetch('/api/orders/my-orders');
+        loader.style.display = 'none';
+
+        if (ok && data.success) {
+          myOrders = data.orders || [];
+          renderOrders();
+        } else {
+          showToast('Error', data.message || 'Failed to fetch orders', 'danger');
+        }
+      } catch (e) {
+        loader.style.display = 'none';
+        showToast('Error', 'Network error fetching orders.', 'danger');
+      }
+    }
+
+    function filterOrders(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('#order-tabs button').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('orders-list-container');
+      const emptyState = document.getElementById('no-orders-state');
+
+      let filtered = myOrders;
+      if (currentFilter === 'active') {
+        filtered = myOrders.filter(o => ['placed', 'preparing', 'ready'].includes(o.order_status));
+      } else if (currentFilter === 'completed') {
+        filtered = myOrders.filter(o => o.order_status === 'completed');
+      } else if (currentFilter === 'cancelled') {
+        filtered = myOrders.filter(o => o.order_status === 'cancelled');
+      }
+
+      if (filtered.length === 0) {
+        container.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      container.style.display = 'flex';
+
+      container.innerHTML = filtered.map(order => {
+        const isActive = ['placed', 'preparing', 'ready'].includes(order.order_status);
+        const isReady = order.order_status === 'ready';
+
+        return `
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+            <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-dark fs-6 px-3 py-1">TOKEN #${order.order_token}</span>
+                <span class="text-muted small">${new Date(order.created_at).toLocaleDateString()} at ${new Date(order.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+              </div>
+              <div>
+                <span class="badge-status-${order.order_status}">${order.order_status === 'preparing' ? 'ACCEPTED' : order.order_status.toUpperCase()}</span>
+              </div>
+            </div>
+
+            <div class="card-body p-4">
+              <div class="row align-items-center gy-3">
+                <div class="col-md-7">
+                  <div class="d-flex flex-column gap-2">
+                    ${(order.items || []).map(i => `
+                      <div class="d-flex justify-content-between align-items-center small">
+                        <div>
+                          <span class="fw-bold text-dark">${i.quantity}x</span>
+                          <span class="text-secondary ms-1">${i.item_name}</span>
+                        </div>
+                        <div class="text-muted">${formatPrice(i.subtotal)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">Paid via: <strong class="text-uppercase">${order.payment_method}</strong></span>
+                    <span class="fs-5 fw-bold text-dark">${formatPrice(order.final_amount)}</span>
+                  </div>
+                </div>
+
+                <div class="col-md-5 text-md-end border-start-md">
+                  <div class="p-3 bg-light rounded-3 d-inline-block text-start w-100 mb-3">
+                    <div class="small text-muted">Pickup PIN: <strong class="text-dark fs-6 ms-1">${order.verification_code}</strong></div>
+                    ${
+                      isReady 
+                        ? `<div class="badge bg-success text-white mt-1 w-100 py-2"><i class="bi bi-bell-fill me-1"></i> READY AT COUNTER #2!</div>`
+                        : `<div class="small text-secondary mt-1"><i class="bi bi-info-circle me-1"></i> Present PIN at counter</div>`
+                    }
+                  </div>
+
+                  <div class="d-flex gap-2 justify-content-md-end">
+                    <a href="/track-order.html?id=${order.id}" class="btn btn-outline-primary btn-sm flex-fill flex-md-grow-0">
+                      <i class="bi bi-geo-alt me-1"></i> Track Live
+                    </a>
+                    ${
+                      order.order_status === 'completed'
+                        ? `<button class="btn btn-sm btn-outline-warning" onclick="openReview(${order.id}, ${order.items[0]?.food_item_id || 0}, '${order.items[0]?.item_name || 'Dish'}')"><i class="bi bi-star me-1"></i> Rate</button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setupStarListeners() {
+      const stars = document.querySelectorAll('#star-rating-box .star-item');
+      stars.forEach(star => {
+        star.addEventListener('click', () => {
+          selectedRating = parseInt(star.dataset.val);
+          updateStarUI(selectedRating);
+        });
+      });
+    }
+
+    function updateStarUI(val) {
+      document.querySelectorAll('#star-rating-box .star-item').forEach(s => {
+        const itemVal = parseInt(s.dataset.val);
+        if (itemVal <= val) {
+          s.className = 'bi bi-star-fill star-item text-warning';
+        } else {
+          s.className = 'bi bi-star star-item text-muted';
+        }
+      });
+    }
+
+    function openReview(orderId, foodId, foodName) {
+      reviewTarget = { orderId, foodId };
+      document.getElementById('review-dish-name').textContent = foodName;
+      document.getElementById('review-comment-input').value = '';
+      selectedRating = 5;
+      updateStarUI(5);
+      reviewModal.show();
+    }
+
+    async function submitReviewAction() {
+      const comment = document.getElementById('review-comment-input').value.trim();
+
+      const { ok, data } = await apiFetch('/api/orders/review', {
+        method: 'POST',
+        body: JSON.stringify({
+          order_id: reviewTarget.orderId,
+          food_item_id: reviewTarget.foodId,
+          rating: selectedRating,
+          comment
+        })
+      });
+
+      if (ok && data.success) {
+        showToast('Feedback Received!', data.message, 'success');
+        reviewModal.hide();
+      } else {
+        showToast('Error', data.message || 'Failed to submit review.', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>
+
