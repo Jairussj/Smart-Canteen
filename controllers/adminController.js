@@ -33,7 +33,7 @@ async function getDashboardAnalytics(req, res) {
         COUNT(CASE WHEN role = 'admin' THEN 1 END) AS admin_count,
         COUNT(id) AS total_users
       FROM users
-      WHERE is_active = 1
+      WHERE is_active = 1 AND COALESCE(is_deleted, 0) = 0
     `);
 
     // Top 5 Selling Food Items
@@ -169,7 +169,7 @@ async function getUsersList(req, res) {
       SELECT id, name, email, role, phone, college_id, department, 
              wallet_balance, is_active, created_at
       FROM users
-      WHERE 1=1
+      WHERE COALESCE(is_deleted, 0) = 0
     `;
     const params = [];
 
@@ -291,6 +291,49 @@ async function toggleUserStatus(req, res) {
     return res.status(500).json({
       success: false,
       message: 'Failed to update user status.'
+    });
+  }
+}
+
+// Delete User (hard delete if no orders, soft-delete if order history exists)
+async function deleteUser(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (parseInt(id, 10) === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete your own admin account.'
+      });
+    }
+
+    const [rows] = await pool.query(
+      'SELECT id, name, email FROM users WHERE id = ? AND COALESCE(is_deleted, 0) = 0',
+      [id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const [orders] = await pool.query('SELECT COUNT(*) AS cnt FROM orders WHERE user_id = ?', [id]);
+    if (orders[0].cnt > 0) {
+      await pool.query(
+        "UPDATE users SET is_deleted = 1, is_active = 0, email = CONCAT('deleted_', id, '_', email) WHERE id = ?",
+        [id]
+      );
+    } else {
+      await pool.query('DELETE FROM users WHERE id = ?', [id]);
+    }
+
+    return res.json({
+      success: true,
+      message: `User "${rows[0].name}" has been deleted.`
+    });
+  } catch (err) {
+    console.error('deleteUser error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete user.'
     });
   }
 }
@@ -493,6 +536,7 @@ module.exports = {
   getUsersList,
   createUserAccount,
   toggleUserStatus,
+  deleteUser,
   updateUserRole,
   addCategory,
   updateCategory,

@@ -581,7 +581,9 @@
       const role = document.getElementById('user-role-filter')?.value || 'all';
       const { ok, data } = await apiFetch(`/api/admin/users?role=${role}`);
       if (!ok || !data.success) return;
-      document.getElementById('users-table-body').innerHTML = (data.users || []).map(u => `
+      document.getElementById('users-table-body').innerHTML = (data.users || []).map(u => {
+        const safeName = (u.name || '').replace(/'/g, "\\'");
+        return `
         <tr>
           <td><strong>${u.name}</strong></td>
           <td><small>${u.email}</small></td>
@@ -589,11 +591,17 @@
           <td><span class="badge ${u.role==='admin'?'bg-danger':u.role==='staff'?'bg-warning text-dark':'bg-primary'}">${u.role.toUpperCase()}</span></td>
           <td><span class="badge ${u.is_active?'bg-success':'bg-secondary'}">${u.is_active?'Active':'Inactive'}</span></td>
           <td>
-            <button class="btn btn-outline-secondary btn-sm" onclick="toggleUser(${u.id})">
-              ${u.is_active?'Deactivate':'Activate'}
-            </button>
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-secondary btn-sm" onclick="toggleUser(${u.id})">
+                ${u.is_active?'Deactivate':'Activate'}
+              </button>
+              <button class="btn btn-outline-danger btn-sm" title="Delete User" onclick="deleteUser(${u.id},'${safeName}')">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
           </td>
-        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">No users found</td></tr>';
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="text-center text-muted">No users found</td></tr>';
     }
 
     async function createAdminStaffUser(e) {
@@ -621,6 +629,13 @@
       const { ok, data } = await apiFetch(`/api/admin/users/${id}/toggle-status`, { method: 'PATCH' });
       if (ok && data.success) { showToast('Updated', data.message, 'success'); loadUsers(); }
       else showToast('Error', data.message || 'Failed', 'danger');
+    }
+
+    async function deleteUser(id, name) {
+      if (!confirm(`Are you sure you want to delete user "${name}"?`)) return;
+      const { ok, data } = await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+      if (ok && data.success) { showToast('Deleted', data.message, 'success'); loadUsers(); }
+      else showToast('Error', data.message || 'Failed to delete user', 'danger');
     }
 
     async function loadSettings() {

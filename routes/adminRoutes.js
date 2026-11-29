@@ -14,6 +14,7 @@ router.get('/users', adminController.getUsersList);
 router.post('/users', adminController.createUserAccount);
 router.patch('/users/:id/toggle-status', adminController.toggleUserStatus);
 router.patch('/users/:id/role', adminController.updateUserRole);
+router.delete('/users/:id', adminController.deleteUser);
 
 // Categories
 router.post('/categories', adminController.addCategory);

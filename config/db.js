@@ -72,6 +72,7 @@ async function initDB() {
         department VARCHAR(100),
         wallet_balance DECIMAL(10, 2) DEFAULT 0.00,
         is_active TINYINT(1) DEFAULT 1,
+        is_deleted TINYINT(1) DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_role (role),
@@ -214,9 +215,13 @@ async function initDB() {
 
     // Safe column migration for existing databases (MySQL / TiDB)
     try {
-      const [cols] = await pool.query("SHOW COLUMNS FROM food_items LIKE 'is_deleted'");
-      if (cols.length === 0) {
+      const [foodCols] = await pool.query("SHOW COLUMNS FROM food_items LIKE 'is_deleted'");
+      if (foodCols.length === 0) {
         await pool.query('ALTER TABLE food_items ADD COLUMN is_deleted TINYINT(1) DEFAULT 0');
+      }
+      const [userCols] = await pool.query("SHOW COLUMNS FROM users LIKE 'is_deleted'");
+      if (userCols.length === 0) {
+        await pool.query('ALTER TABLE users ADD COLUMN is_deleted TINYINT(1) DEFAULT 0');
       }
     } catch (migErr) {
       console.warn('Column migration notice:', migErr.message);
