@@ -15,6 +15,7 @@ router.post('/orders/verify-pickup', staffController.verifyPickupCode);
 // Food Item Management
 router.post('/items', upload.single('image'), staffController.addFoodItem);
 router.put('/items/:id', upload.single('image'), staffController.updateFoodItem);
+router.delete('/items/:id', staffController.deleteFoodItem);
 router.patch('/items/:id/toggle-availability', staffController.toggleFoodAvailability);
 
 // Inventory

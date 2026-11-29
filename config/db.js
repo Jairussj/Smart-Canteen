@@ -98,6 +98,7 @@ async function initDB() {
         is_available TINYINT(1) DEFAULT 1,
         stock_quantity INT DEFAULT 50,
         min_threshold INT DEFAULT 10,
+        is_deleted TINYINT(1) DEFAULT 0,
         rating_avg DECIMAL(3, 2) DEFAULT 5.00,
         rating_count INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -203,6 +204,16 @@ async function initDB() {
     `);
 
     connection.release();
+
+    // Safe column migration for existing databases (MySQL / TiDB)
+    try {
+      const [cols] = await pool.query("SHOW COLUMNS FROM food_items LIKE 'is_deleted'");
+      if (cols.length === 0) {
+        await pool.query('ALTER TABLE food_items ADD COLUMN is_deleted TINYINT(1) DEFAULT 0');
+      }
+    } catch (migErr) {
+      console.warn('Column migration notice:', migErr.message);
+    }
 
     // Seed initial data
     await seedData(pool);

@@ -243,11 +243,12 @@
 
       processingModal.show();
 
+      const selectedPickup = checkoutData.pickupType || 'immediate';
       const payload = {
         items: cart.map(i => ({ food_id: i.id, quantity: i.quantity })),
         payment_method: method,
-        pickup_type: checkoutData.pickupType || 'immediate',
-        scheduled_time: checkoutData.pickupType === 'immediate' ? null : checkoutData.pickupType,
+        pickup_type: selectedPickup === 'immediate' ? 'immediate' : 'scheduled',
+        scheduled_time: selectedPickup === 'immediate' ? null : selectedPickup,
         special_instructions: checkoutData.specialInstructions || null
       };
 

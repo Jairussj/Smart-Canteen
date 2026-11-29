@@ -54,22 +54,36 @@ async function getDashboardAnalytics(req, res) {
       LIMIT 5
     `);
 
-    // 7-day revenue trend
-    const [dailySales] = await pool.query(`
+    // 7-day revenue trend (TiDB & MySQL compatible)
+    const [rawDailySales] = await pool.query(`
       SELECT 
-        DATE_FORMAT(d.order_date, '%d %b') AS day_label,
-        d.order_date,
-        COALESCE(SUM(o.final_amount), 0) AS daily_revenue,
-        COUNT(o.id) AS daily_orders
-      FROM (
-        SELECT CURDATE() - INTERVAL (a.a + (10 * b.a)) DAY AS order_date
-        FROM (SELECT 0 AS a UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) AS a
-        CROSS JOIN (SELECT 0 AS a) AS b
-      ) AS d
-      LEFT JOIN orders o ON DATE(o.created_at) = d.order_date AND o.order_status != 'cancelled'
-      GROUP BY d.order_date, DATE_FORMAT(d.order_date, '%d %b')
-      ORDER BY d.order_date ASC
+        DATE(created_at) AS order_date,
+        DATE_FORMAT(created_at, '%d %b') AS day_label,
+        COALESCE(SUM(final_amount), 0) AS daily_revenue,
+        COUNT(id) AS daily_orders
+      FROM orders
+      WHERE order_status != 'cancelled'
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+      GROUP BY DATE(created_at), DATE_FORMAT(created_at, '%d %b')
+      ORDER BY order_date ASC
     `);
+    const dailyMap = {};
+    rawDailySales.forEach(r => {
+      dailyMap[String(r.order_date).slice(0, 10)] = r;
+    });
+    const dailySales = [];
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date(Date.now() - i * 86400000);
+      const iso = dt.toISOString().slice(0, 10);
+      const label = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+      const row = dailyMap[iso];
+      dailySales.push({
+        day_label: row ? row.day_label : label,
+        order_date: iso,
+        daily_revenue: row ? parseFloat(row.daily_revenue) : 0,
+        daily_orders: row ? Number(row.daily_orders) : 0
+      });
+    }
 
     // Category Sales Breakdown
     const [categorySales] = await pool.query(`
@@ -97,6 +111,24 @@ async function getDashboardAnalytics(req, res) {
       ORDER BY order_hour ASC
     `);
 
+    // Recent Customer Reviews & Ratings
+    const [recentReviews] = await pool.query(`
+      SELECT 
+        r.id,
+        r.rating,
+        r.comment,
+        r.created_at,
+        u.name AS customer_name,
+        f.name AS item_name,
+        o.order_token
+      FROM reviews r
+      JOIN users u ON r.user_id = u.id
+      JOIN food_items f ON r.food_item_id = f.id
+      JOIN orders o ON r.order_id = o.id
+      ORDER BY r.created_at DESC
+      LIMIT 20
+    `);
+
     return res.json({
       success: true,
       analytics: {
@@ -115,7 +147,8 @@ async function getDashboardAnalytics(req, res) {
         topItems,
         dailySales,
         categorySales,
-        peakHours
+        peakHours,
+        recentReviews
       }
     });
   } catch (err) {

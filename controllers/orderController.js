@@ -170,6 +170,15 @@ async function createOrder(req, res) {
     const transactionId = 'TXN-' + Date.now() + '-' + Math.floor(1000 + Math.random() * 9000);
     const paymentStatus = 'paid';
 
+    const normalizedPickupType = pickup_type === 'scheduled' ? 'scheduled' : 'immediate';
+    const resolvedScheduledTime =
+      normalizedPickupType === 'scheduled'
+        ? scheduled_time || null
+        : pickup_type && pickup_type !== 'immediate'
+          ? pickup_type
+          : scheduled_time || null;
+    const finalPickupType = resolvedScheduledTime ? 'scheduled' : 'immediate';
+
     // Insert Order
     const [orderResult] = await connection.query(
       `INSERT INTO orders 
@@ -187,8 +196,8 @@ async function createOrder(req, res) {
         payment_method,
         paymentStatus,
         transactionId,
-        pickup_type || 'immediate',
-        scheduled_time || null,
+        finalPickupType,
+        resolvedScheduledTime,
         special_instructions || null,
         verificationCode
       ]
@@ -253,8 +262,8 @@ async function createOrder(req, res) {
         payment_status: paymentStatus,
         transaction_id: transactionId,
         order_status: 'placed',
-        pickup_type: pickup_type || 'immediate',
-        scheduled_time: scheduled_time || null,
+        pickup_type: finalPickupType,
+        scheduled_time: resolvedScheduledTime,
         created_at: new Date().toISOString(),
         items: orderItemsToInsert
       }
@@ -295,7 +304,7 @@ async function getUserOrders(req, res) {
 
     const [orders] = await pool.query(query, params);
 
-    // Attach items for each order
+    // Attach items and review status for each order
     for (const order of orders) {
       const [items] = await pool.query(
         `SELECT oi.id, oi.food_item_id, oi.item_name, oi.unit_price, oi.quantity, oi.subtotal,
@@ -305,7 +314,16 @@ async function getUserOrders(req, res) {
          WHERE oi.order_id = ?`,
         [order.id]
       );
+      const [userReviews] = await pool.query(
+        `SELECT food_item_id, rating, comment
+         FROM reviews
+         WHERE order_id = ? AND user_id = ?`,
+        [order.id, userId]
+      );
       order.items = items;
+      order.reviews = userReviews;
+      order.is_rated = userReviews.length > 0;
+      order.user_rating = userReviews.length > 0 ? userReviews[0].rating : null;
       order.final_amount = parseFloat(order.final_amount);
       order.total_amount = parseFloat(order.total_amount);
     }
@@ -456,12 +474,14 @@ async function cancelOrder(req, res) {
       );
     }
 
-    // Refund wallet if paid by wallet
-    if (order.payment_method === 'wallet' && order.payment_status === 'paid') {
-      await connection.query(
-        'UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?',
-        [order.final_amount, order.user_id]
-      );
+    // Mark payment as refunded if paid
+    if (order.payment_status === 'paid') {
+      if (order.payment_method === 'wallet') {
+        await connection.query(
+          'UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?',
+          [order.final_amount, order.user_id]
+        );
+      }
       await connection.query(
         "UPDATE orders SET payment_status = 'refunded' WHERE id = ?",
         [order.id]
@@ -476,7 +496,7 @@ async function cancelOrder(req, res) {
 
     await connection.query(
       `INSERT INTO order_status_history (order_id, status, notes, created_by)
-       VALUES (?, 'cancelled', 'Order cancelled by user. Stock restored and refund processed.', ?)`,
+       VALUES (?, 'cancelled', 'Order cancelled. Stock restored and money will be refunded to your payment source.', ?)`,
       [order.id, userId]
     );
 
@@ -491,7 +511,7 @@ async function cancelOrder(req, res) {
 
     return res.json({
       success: true,
-      message: 'Order cancelled successfully. Stock has been restored and any wallet payments refunded.'
+      message: 'Order cancelled successfully. Money will be refunded to your original payment source.'
     });
   } catch (err) {
     await connection.rollback();
@@ -537,11 +557,22 @@ async function submitReview(req, res) {
       });
     }
 
-    // Insert or update review
+    // Prevent duplicate rating for the same order by the same user
+    const [existingReviews] = await pool.query(
+      'SELECT id FROM reviews WHERE order_id = ? AND user_id = ?',
+      [order_id, userId]
+    );
+    if (existingReviews.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'You have already submitted a rating for this order.'
+      });
+    }
+
+    // Insert review
     await pool.query(
       `INSERT INTO reviews (order_id, user_id, food_item_id, rating, comment)
-       VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment)`,
+       VALUES (?, ?, ?, ?, ?)`,
       [order_id, userId, food_item_id, rating, comment || '']
     );
 

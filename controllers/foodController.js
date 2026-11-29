@@ -24,7 +24,7 @@ async function getFoodItems(req, res) {
         f.created_at
       FROM food_items f
       JOIN categories c ON f.category_id = c.id
-      WHERE 1=1
+      WHERE COALESCE(f.is_deleted, 0) = 0
     `;
     const params = [];
 
@@ -103,7 +103,7 @@ async function getFoodItemById(req, res) {
         f.created_at
        FROM food_items f
        JOIN categories c ON f.category_id = c.id
-       WHERE f.id = ?`,
+       WHERE f.id = ? AND COALESCE(f.is_deleted, 0) = 0`,
       [id]
     );
 
@@ -150,7 +150,7 @@ async function getCategories(req, res) {
       `SELECT c.id, c.name, c.icon, c.display_order, c.is_active,
               COUNT(f.id) AS item_count
        FROM categories c
-       LEFT JOIN food_items f ON c.id = f.category_id AND f.is_available = 1
+       LEFT JOIN food_items f ON c.id = f.category_id AND f.is_available = 1 AND COALESCE(f.is_deleted, 0) = 0
        WHERE c.is_active = 1
        GROUP BY c.id, c.name, c.icon, c.display_order, c.is_active
        ORDER BY c.display_order ASC`

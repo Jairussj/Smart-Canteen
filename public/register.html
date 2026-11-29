@@ -29,28 +29,16 @@
       background: #f8f9fa;
     }
     .btn-check:checked + .role-card-label.student-card {
-      border-color: #ff6b35;
-      background: #fff3ef;
-      color: #ff6b35;
-      box-shadow: 0 4px 14px rgba(255,107,53,.18);
+      border-color: #0d9488;
+      background: #f0fdfa;
+      color: #0d9488;
+      box-shadow: 0 4px 14px rgba(13,148,136,.18);
     }
     .btn-check:checked + .role-card-label.faculty-card {
       border-color: #198754;
       background: #d1e7dd;
       color: #198754;
       box-shadow: 0 4px 14px rgba(25,135,84,.18);
-    }
-    .btn-check:checked + .role-card-label.staff-card {
-      border-color: #f59e0b;
-      background: #fff3cd;
-      color: #856404;
-      box-shadow: 0 4px 14px rgba(245,158,11,.18);
-    }
-    .btn-check:checked + .role-card-label.admin-card {
-      border-color: #dc3545;
-      background: #f8d7da;
-      color: #842029;
-      box-shadow: 0 4px 14px rgba(220,53,69,.18);
     }
     .role-card-label .role-icon { font-size: 1.8rem; }
     .role-card-label .role-title { font-weight: 700; font-size: 0.88rem; }
@@ -108,33 +96,6 @@
             </label>
           </div>
 
-          <!-- Canteen Staff -->
-          <div class="col-6">
-            <input type="radio" class="btn-check" name="reg-role" id="role-staff" value="staff">
-            <label class="role-card-label staff-card" for="role-staff">
-              <i class="bi bi-fire role-icon"></i>
-              <span class="role-title">Canteen Staff</span>
-              <span class="role-sub">Kitchen / Counter</span>
-            </label>
-          </div>
-
-          <!-- Admin -->
-          <div class="col-6">
-            <input type="radio" class="btn-check" name="reg-role" id="role-admin" value="admin">
-            <label class="role-card-label admin-card" for="role-admin">
-              <i class="bi bi-shield-lock-fill role-icon"></i>
-              <span class="role-title">Admin</span>
-              <span class="role-sub">Canteen Management</span>
-            </label>
-          </div>
-
-        </div>
-
-        <!-- Role info banner (changes dynamically) -->
-        <div id="role-info-banner" class="mt-3 p-3 rounded-3 small d-flex align-items-start gap-2"
-             style="background:#fff3ef; color:#c05010; border:1px solid #ffd5c0;">
-          <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
-          <span id="role-info-text">Students can order food, track orders in real-time, and access the full campus menu.</span>
         </div>
       </div>
 
@@ -177,8 +138,6 @@
             <option>Civil Engineering</option>
             <option>Management Studies</option>
             <option>Biotechnology</option>
-            <option>Canteen Operations</option>
-            <option>Administration</option>
           </select>
         </div>
 
@@ -213,37 +172,13 @@
         subtitle:    'Create your student account to order food online.',
         idLabel:     'College Roll / Reg ID',
         idPlaceholder: 'e.g. 26CS108',
-        banner:      'Students can order food, track orders in real-time, and access the full campus menu.',
-        bannerStyle: 'background:#fff3ef; color:#c05010; border:1px solid #ffd5c0;',
         btnText:     'Create Account',
-        showBonus:   false,
       },
       faculty: {
         subtitle:    'Create your faculty account for priority canteen access.',
         idLabel:     'Employee / Faculty ID',
         idPlaceholder: 'e.g. FAC-205',
-        banner:      'Faculty members can place orders with priority pickup and track order status live.',
-        bannerStyle: 'background:#d1e7dd; color:#0a3622; border:1px solid #a3cfbb;',
         btnText:     'Create Account',
-        showBonus:   false,
-      },
-      staff: {
-        subtitle:    'Register as canteen staff to manage kitchen orders and inventory.',
-        idLabel:     'Staff Employee ID',
-        idPlaceholder: 'e.g. STF-101',
-        banner:      'Canteen staff accounts can manage kitchen orders, update order status, and handle inventory.',
-        bannerStyle: 'background:#fff3cd; color:#856404; border:1px solid #ffe69c;',
-        btnText:     'Register as Canteen Staff',
-        showBonus:   false,
-      },
-      admin: {
-        subtitle:    'Register as an administrator for full canteen management.',
-        idLabel:     'Admin Employee ID',
-        idPlaceholder: 'e.g. ADM-001',
-        banner:      'Admin accounts have full access to analytics, menu management, staff controls, and system settings.',
-        bannerStyle: 'background:#f8d7da; color:#842029; border:1px solid #f5c2c7;',
-        btnText:     'Register as Admin',
-        showBonus:   false,
       }
     };
 
@@ -324,17 +259,12 @@
     });
 
     function applyRoleUI(role) {
-      const cfg = roleConfig[role];
+      const cfg = roleConfig[role] || roleConfig.student;
       document.getElementById('reg-role-value').value = role;
       document.getElementById('register-subtitle').textContent = cfg.subtitle;
       document.getElementById('id-label').textContent = cfg.idLabel;
       document.getElementById('reg-college-id').placeholder = cfg.idPlaceholder;
-      document.getElementById('role-info-text').textContent = cfg.banner;
-      document.getElementById('role-info-banner').style.cssText = cfg.bannerStyle;
       document.getElementById('btn-reg-submit').innerHTML = cfg.btnText + ' <i class="bi bi-arrow-right ms-1"></i>';
-
-      const badge = document.getElementById('wallet-bonus-badge');
-      badge.style.display = cfg.showBonus ? 'inline-block' : 'none';
     }
   </script>
 </body>

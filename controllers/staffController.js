@@ -111,6 +111,15 @@ async function updateOrderStatus(req, res) {
     const order = orders[0];
     const previousStatus = order.order_status;
 
+    if (req.user.role === 'staff' && status === 'cancelled' && previousStatus !== 'placed') {
+      await connection.rollback();
+      connection.release();
+      return res.status(400).json({
+        success: false,
+        message: 'Accepted orders cannot be cancelled by canteen staff.'
+      });
+    }
+
     // If changing to cancelled, restore stock
     if (status === 'cancelled' && previousStatus !== 'cancelled') {
       const [items] = await connection.query(
@@ -448,6 +457,7 @@ async function getInventoryStatus(req, res) {
               END AS stock_status
        FROM food_items f
        JOIN categories c ON f.category_id = c.id
+       WHERE COALESCE(f.is_deleted, 0) = 0
        ORDER BY 
          CASE 
            WHEN f.stock_quantity <= 0 THEN 1
@@ -556,12 +566,39 @@ async function getInventoryLogs(req, res) {
   }
 }
 
+// Delete food item (hard delete if never ordered, soft-delete otherwise to preserve order history)
+async function deleteFoodItem(req, res) {
+  try {
+    const { id } = req.params;
+    const [rows] = await pool.query('SELECT id, name FROM food_items WHERE id = ? AND COALESCE(is_deleted, 0) = 0', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Food item not found.' });
+    }
+
+    const [refs] = await pool.query('SELECT COUNT(*) as cnt FROM order_items WHERE food_item_id = ?', [id]);
+    if (refs[0].cnt > 0) {
+      await pool.query('UPDATE food_items SET is_deleted = 1, is_available = 0 WHERE id = ?', [id]);
+    } else {
+      await pool.query('DELETE FROM food_items WHERE id = ?', [id]);
+    }
+
+    return res.json({
+      success: true,
+      message: `"${rows[0].name}" has been deleted from the menu.`
+    });
+  } catch (err) {
+    console.error('deleteFoodItem error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to delete food item.' });
+  }
+}
+
 module.exports = {
   getLiveOrdersQueue,
   updateOrderStatus,
   verifyPickupCode,
   addFoodItem,
   updateFoodItem,
+  deleteFoodItem,
   toggleFoodAvailability,
   getInventoryStatus,
   restockItem,

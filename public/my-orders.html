@@ -257,7 +257,9 @@
                     </a>
                     ${
                       order.order_status === 'completed'
-                        ? `<button class="btn btn-sm btn-outline-warning" onclick="openReview(${order.id}, ${order.items[0]?.food_item_id || 0}, '${order.items[0]?.item_name || 'Dish'}')"><i class="bi bi-star me-1"></i> Rate</button>`
+                        ? (order.is_rated
+                            ? `<span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-2"><i class="bi bi-star-fill text-warning me-1"></i> Rated ${order.user_rating}/5</span>`
+                            : `<button class="btn btn-sm btn-outline-warning" onclick="openReview(${order.id}, ${order.items[0]?.food_item_id || 0}, '${(order.items[0]?.item_name || 'Dish').replace(/'/g, "\\'")}')"><i class="bi bi-star me-1"></i> Rate</button>`)
                         : ''
                     }
                   </div>
@@ -315,6 +317,7 @@
       if (ok && data.success) {
         showToast('Feedback Received!', data.message, 'success');
         reviewModal.hide();
+        await fetchOrders();
       } else {
         showToast('Error', data.message || 'Failed to submit review.', 'danger');
       }

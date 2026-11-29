@@ -32,14 +32,15 @@ async function register(req, res) {
       });
     }
 
-    // Map user_type from frontend to DB role
-    const allowedTypes = ['student', 'faculty', 'staff', 'admin'];
-    const selectedType = allowedTypes.includes(user_type) ? user_type : 'student';
-
-    // student & faculty get role='user'; staff gets 'staff'; admin gets 'admin'
-    let dbRole = 'user';
-    if (selectedType === 'staff') dbRole = 'staff';
-    else if (selectedType === 'admin') dbRole = 'admin';
+    // Public registration is restricted to Student and Faculty only (no Staff or Admin)
+    const allowedTypes = ['student', 'faculty'];
+    if (user_type && !allowedTypes.includes(user_type)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Staff and Admin accounts cannot be created via public registration.'
+      });
+    }
+    const dbRole = 'user';
 
     // No wallet bonus for any role
     const initialWallet = 0.00;
@@ -71,13 +72,7 @@ async function register(req, res) {
     );
 
     const userId = result.insertId;
-
-    let welcomeMsg = 'Registration successful! Please sign in to continue.';
-    if (dbRole === 'staff') {
-      welcomeMsg = 'Canteen staff account created! Please sign in to manage kitchen orders.';
-    } else if (dbRole === 'admin') {
-      welcomeMsg = 'Admin account created! Please sign in to access the admin dashboard.';
-    }
+    const welcomeMsg = 'Registration successful! Please sign in to continue.';
 
     return res.status(201).json({
       success: true,

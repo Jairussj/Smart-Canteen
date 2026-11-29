@@ -83,12 +83,8 @@
 
       <!-- Filters & Sorting Row -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 bg-white p-3 rounded-3 border">
-        <!-- Dietary Filters -->
-        <div class="d-flex flex-wrap gap-2" id="dietary-filters">
-          <button class="btn btn-sm btn-outline-secondary rounded-pill active" data-food-type="">All Food</button>
-          <button class="btn btn-sm btn-outline-success rounded-pill" data-food-type="veg"><i class="bi bi-record-circle-fill me-1"></i> Veg Only</button>
-          <button class="btn btn-sm btn-outline-danger rounded-pill" data-food-type="non_veg"><i class="bi bi-record-circle-fill me-1"></i> Non-Veg</button>
-          <button class="btn btn-sm btn-outline-warning rounded-pill" data-food-type="egg"><i class="bi bi-record-circle-fill me-1"></i> Egg</button>
+        <div class="text-muted small fw-medium">
+          <i class="bi bi-record-circle-fill text-success me-1"></i> Pure Vegetarian Campus Menu
         </div>
 
         <!-- Sort and Stock switches -->
@@ -194,16 +190,6 @@
       document.getElementById('btn-search').addEventListener('click', () => {
         searchQuery = searchInput.value.trim();
         fetchFoodMenu();
-      });
-
-      // Dietary filter buttons
-      document.querySelectorAll('#dietary-filters button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#dietary-filters button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          activeFoodType = btn.dataset.foodType || '';
-          fetchFoodMenu();
-        });
       });
 
       // Available only switch
@@ -407,8 +393,6 @@
       activeFoodType = '';
       searchQuery = '';
       document.getElementById('menu-search-input').value = '';
-      document.querySelectorAll('#dietary-filters button').forEach(b => b.classList.remove('active'));
-      document.querySelector('#dietary-filters button[data-food-type=""]').classList.add('active');
       document.querySelectorAll('.category-pill').forEach(b => b.classList.remove('active'));
       document.querySelector('.category-pill[data-category=""]').classList.add('active');
       fetchFoodMenu();

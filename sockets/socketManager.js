@@ -107,7 +107,7 @@ function getStatusMessage(status, token) {
     case 'completed':
       return `✅ Enjoy your meal! Order ${tokenStr} has been picked up.`;
     case 'cancelled':
-      return `❌ Your order ${tokenStr} was cancelled. Refund processed.`;
+      return `❌ Your order ${tokenStr} was cancelled. Money will be refunded to your original payment source.`;
     default:
       return `Order ${tokenStr} status updated to ${status}.`;
   }

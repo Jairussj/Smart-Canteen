@@ -114,8 +114,12 @@
 
                 <div class="p-3 bg-white rounded-3 border">
                   <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Pickup Slot:</span>
+                    <strong class="text-dark" id="track-pickup-slot">Immediate Pickup</strong>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted mb-1">
                     <span>Payment Mode:</span>
-                    <strong class="text-dark text-uppercase" id="track-payment-method">CAMPUS WALLET</strong>
+                    <strong class="text-dark text-uppercase" id="track-payment-method">UPI</strong>
                   </div>
                   <div class="d-flex justify-content-between small text-muted">
                     <span>Transaction ID:</span>
@@ -273,6 +277,7 @@
       document.getElementById('track-token-display').textContent = order.order_token;
       document.getElementById('track-pin-display').textContent = `PIN: ${order.verification_code}`;
       document.getElementById('track-order-date').textContent = new Date(order.created_at).toLocaleString();
+      document.getElementById('track-pickup-slot').textContent = order.pickup_type === 'scheduled' && order.scheduled_time ? order.scheduled_time : 'Immediate Pickup';
       document.getElementById('track-payment-method').textContent = `${order.payment_method} (${order.payment_status})`;
       document.getElementById('track-transaction-id').textContent = order.transaction_id || 'N/A';
 
@@ -336,7 +341,7 @@
       } else if (order.order_status === 'cancelled') {
         fill.style.width = '0%';
         celebration.classList.add('d-none');
-        etaText.innerHTML = '<i class="bi bi-x-circle text-danger me-1"></i> This order was cancelled.';
+        etaText.innerHTML = '<i class="bi bi-x-circle text-danger me-1"></i> Order cancelled — <strong>Money will be refunded to your original payment source.</strong>';
       }
 
       // Render items table
@@ -370,7 +375,7 @@
     }
 
     async function handleCancelOrder() {
-      if (!confirm('Are you sure you want to cancel this order? Item stocks will be restored and wallet payments refunded.')) {
+      if (!confirm('Are you sure you want to cancel this order? Item stock will be restored and your money will be refunded to your payment source.')) {
         return;
       }
 
