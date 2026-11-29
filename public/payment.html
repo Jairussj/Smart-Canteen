@@ -222,6 +222,19 @@
 
       // Show UPI panel by default (first tab is active)
       document.getElementById('panel-upi').classList.remove('d-none');
+
+      // Check canteen open status & hours
+      try {
+        const res = await fetch('/api/food/settings');
+        const data = await res.json();
+        if (data.success && data.settings && data.settings.isOpen === false) {
+          showToast('Canteen Closed', data.settings.closedReason || 'The canteen is currently closed.', 'danger', true);
+          document.querySelectorAll('.payment-panel button').forEach(b => {
+            b.disabled = true;
+            b.textContent = 'Canteen Closed — Orders Unavailable';
+          });
+        }
+      } catch {}
     });
 
     function selectPaymentMethod(method) {

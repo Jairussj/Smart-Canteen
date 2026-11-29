@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { evaluateCanteenOpen } = require('../utils/canteenStatus');
 const {
   notifyNewOrder,
   notifyOrderStatus,
@@ -50,16 +51,20 @@ async function createOrder(req, res) {
     // Start database transaction
     await connection.beginTransaction();
 
-    // Check canteen open status
-    const [statusSetting] = await connection.query(
-      "SELECT setting_value FROM system_settings WHERE setting_key = 'canteen_status'"
+    // Check canteen open status and configured opening/closing hours
+    const [statusRows] = await connection.query(
+      "SELECT setting_key, setting_value FROM system_settings WHERE setting_key IN ('canteen_status', 'canteen_opening_time', 'canteen_closing_time')"
     );
-    if (statusSetting.length > 0 && statusSetting[0].setting_value.toUpperCase() === 'CLOSED') {
+    const canteenSettings = {};
+    statusRows.forEach(r => { canteenSettings[r.setting_key] = r.setting_value; });
+    const evalStatus = evaluateCanteenOpen(canteenSettings);
+
+    if (!evalStatus.isOpen) {
       await connection.rollback();
       connection.release();
       return res.status(400).json({
         success: false,
-        message: 'The canteen is currently closed for new orders.'
+        message: evalStatus.closedReason
       });
     }
 

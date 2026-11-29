@@ -47,6 +47,13 @@ const poolConfig = process.env.DATABASE_URL
 
 const pool = mysql.createPool(poolConfig);
 
+// Ensure every pooled connection uses IST (+05:30) consistently across TiDB (UTC default) and local MySQL
+if (pool.pool && typeof pool.pool.on === 'function') {
+  pool.pool.on('connection', (connection) => {
+    connection.query("SET time_zone = '+05:30'");
+  });
+}
+
 async function initDB() {
   try {
     const connection = await pool.getConnection();

@@ -234,8 +234,24 @@
       empty.style.display = 'none';
 
       grid.innerHTML = filtered.map(order => {
-        const ageMs = Date.now() - new Date(order.created_at).getTime();
+        const createdDt = parseServerDate(order.created_at);
+        const ageMs = Math.max(0, Date.now() - createdDt.getTime());
         const ageMins = Math.floor(ageMs / 60000);
+        let timeLabel = '';
+        if (order.order_status === 'completed' || order.order_status === 'cancelled') {
+          const doneDt = parseServerDate(order.updated_at || order.created_at);
+          const verb = order.order_status === 'completed' ? 'Completed' : 'Cancelled';
+          timeLabel = `${verb} at ${doneDt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        } else if (ageMins < 1) {
+          timeLabel = 'Just now';
+        } else if (ageMins < 60) {
+          timeLabel = `${ageMins}m ago`;
+        } else {
+          const hrs = Math.floor(ageMins / 60);
+          const mins = ageMins % 60;
+          timeLabel = `${hrs}h ${mins}m ago`;
+        }
+
         const statusColors = { placed: 'warning', preparing: 'info', ready: 'success', completed: 'secondary', cancelled: 'danger' };
         const color = statusColors[order.order_status] || 'secondary';
 
@@ -257,7 +273,7 @@
           <div class="kds-card status-${order.order_status} p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <span class="token-badge">${order.order_token}</span>
-              <span class="timer-badge"><i class="bi bi-clock me-1"></i>${ageMins}m ago</span>
+              <span class="timer-badge"><i class="bi bi-clock me-1"></i>${timeLabel}</span>
             </div>
 
             <div class="mb-2">

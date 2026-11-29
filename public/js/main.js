@@ -136,6 +136,17 @@ function formatPrice(amount) {
   return '₹' + parseFloat(amount || 0).toFixed(2);
 }
 
+function parseServerDate(dtStr) {
+  if (!dtStr) return new Date();
+  if (dtStr instanceof Date) return dtStr;
+  const s = String(dtStr).trim();
+  // MySQL/TiDB connection runs in IST (+05:30); attach explicit offset if none present
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(s)) {
+    return new Date(s.replace(' ', 'T') + '+05:30');
+  }
+  return new Date(s);
+}
+
 // ─────────────────────────────────────────────
 // TOAST NOTIFICATIONS
 // ─────────────────────────────────────────────
@@ -265,14 +276,29 @@ async function loadAnnouncementBanner() {
     const data = await res.json();
     if (data.success && data.settings) {
       const settings = data.settings;
+      window._canteenSettings = settings;
+      window.dispatchEvent(new CustomEvent('canteenSettingsLoaded', { detail: settings }));
+
       const bannerEl = document.getElementById('canteen-announcement-banner');
       if (!bannerEl) return;
-      const isActive = settings.announcement_active === '1' || settings.announcement_active === 1;
-      const text = settings.announcement_banner;
+
+      if (settings.isOpen === false) {
+        bannerEl.style.background = 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)';
+        bannerEl.innerHTML = `<div class="container py-2 small d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <span><i class="bi bi-door-closed-fill me-2"></i><strong>Canteen Closed:</strong> ${settings.closedReason || 'Not accepting orders right now.'}</span>
+          <span class="opacity-75">Hours: ${settings.openingTime} – ${settings.closingTime}</span>
+        </div>`;
+        bannerEl.style.display = 'block';
+        return;
+      }
+
+      const isActive = settings.announcementActive === true || settings.announcement_active === '1';
+      const text = settings.announcement || settings.announcement_banner;
       if (isActive && text) {
-        bannerEl.innerHTML = `<div class="container py-2 small d-flex align-items-center gap-2">
-          <i class="bi bi-megaphone-fill me-1"></i>
-          <span>${text}</span>
+        bannerEl.style.background = '';
+        bannerEl.innerHTML = `<div class="container py-2 small d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <span><i class="bi bi-megaphone-fill me-1"></i> ${text}</span>
+          <span class="opacity-75"><i class="bi bi-clock me-1"></i>Open: ${settings.openingTime} – ${settings.closingTime}</span>
         </div>`;
         bannerEl.style.display = 'block';
       }

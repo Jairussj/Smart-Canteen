@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { evaluateCanteenOpen } = require('../utils/canteenStatus');
 
 // List food items
 async function getFoodItems(req, res) {
@@ -178,12 +179,17 @@ async function getCanteenStatus(req, res) {
       settings[row.setting_key] = row.setting_value;
     });
 
+    const evalStatus = evaluateCanteenOpen(settings);
+
     return res.json({
       success: true,
       settings: {
-        status: settings.canteen_status || 'OPEN',
-        openingTime: settings.canteen_opening_time || '08:00 AM',
-        closingTime: settings.canteen_closing_time || '07:30 PM',
+        status: evalStatus.effectiveStatus,
+        manualStatus: evalStatus.manualStatus,
+        isOpen: evalStatus.isOpen,
+        closedReason: evalStatus.closedReason,
+        openingTime: evalStatus.openingTime,
+        closingTime: evalStatus.closingTime,
         announcement: settings.announcement_banner || '',
         announcementActive: settings.announcement_active === '1',
         taxRate: parseFloat(settings.tax_rate_percent || '5')

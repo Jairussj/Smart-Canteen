@@ -213,7 +213,7 @@
             <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div class="d-flex align-items-center gap-3">
                 <span class="badge bg-dark fs-6 px-3 py-1">TOKEN #${order.order_token}</span>
-                <span class="text-muted small">${new Date(order.created_at).toLocaleDateString()} at ${new Date(order.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                <span class="text-muted small">${parseServerDate(order.created_at).toLocaleDateString()} at ${parseServerDate(order.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
               </div>
               <div>
                 <span class="badge-status-${order.order_status}">${order.order_status === 'preparing' ? 'ACCEPTED' : order.order_status.toUpperCase()}</span>

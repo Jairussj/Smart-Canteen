@@ -416,7 +416,7 @@
           <td><span class="badge bg-dark">${r.order_token}</span></td>
           <td><span class="text-warning fw-bold">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span> <small class="text-muted">(${r.rating}/5)</small></td>
           <td><small class="text-muted">${r.comment || '—'}</small></td>
-          <td><small class="text-muted">${new Date(r.created_at).toLocaleDateString()}</small></td>
+          <td><small class="text-muted">${parseServerDate(r.created_at).toLocaleDateString()}</small></td>
         </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">No customer ratings submitted yet</td></tr>';
     }
 
@@ -434,7 +434,7 @@
           <td class="fw-bold">${formatPrice(o.final_amount)}</td>
           <td><span class="badge bg-secondary">${o.payment_method}</span></td>
           <td><span class="badge-status-${o.order_status}">${(o.order_status === 'preparing' ? 'ACCEPTED' : o.order_status.toUpperCase())}</span></td>
-          <td><small class="text-muted">${new Date(o.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></td>
+          <td><small class="text-muted">${parseServerDate(o.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></td>
           <td>
             ${o.order_status === 'placed' ? `<button class="btn btn-info btn-sm" onclick="adminUpdateStatus(${o.id},'preparing')">Accept Order</button>` : ''}
             ${o.order_status === 'preparing' ? `<button class="btn btn-success btn-sm" onclick="adminUpdateStatus(${o.id},'ready')">Ready</button>` : ''}

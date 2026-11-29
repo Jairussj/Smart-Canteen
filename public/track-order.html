@@ -276,7 +276,7 @@
       document.getElementById('track-order-id-label').textContent = `#${order.order_token}`;
       document.getElementById('track-token-display').textContent = order.order_token;
       document.getElementById('track-pin-display').textContent = `PIN: ${order.verification_code}`;
-      document.getElementById('track-order-date').textContent = new Date(order.created_at).toLocaleString();
+      document.getElementById('track-order-date').textContent = parseServerDate(order.created_at).toLocaleString();
       document.getElementById('track-pickup-slot').textContent = order.pickup_type === 'scheduled' && order.scheduled_time ? order.scheduled_time : 'Immediate Pickup';
       document.getElementById('track-payment-method').textContent = `${order.payment_method} (${order.payment_status})`;
       document.getElementById('track-transaction-id').textContent = order.transaction_id || 'N/A';

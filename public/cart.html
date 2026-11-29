@@ -121,6 +121,11 @@
               <span class="fw-bold fs-4 text-primary" id="summary-final">₹0.00</span>
             </div>
 
+            <div id="canteen-closed-alert" class="alert alert-danger small mb-3" style="display: none;">
+              <i class="bi bi-exclamation-octagon-fill me-1"></i>
+              <span id="canteen-closed-msg">Canteen is currently closed.</span>
+            </div>
+
             <button id="btn-proceed-payment" class="btn btn-primary w-100 py-3 fs-6 fw-bold shadow" onclick="proceedToPayment()">
               Proceed to Payment <i class="bi bi-arrow-right ms-1"></i>
             </button>
@@ -160,10 +165,31 @@
   <script>
     let loginModal = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       loginModal = new bootstrap.Modal(document.getElementById('loginRequiredModal'));
       renderCart();
+      await checkCanteenOpenForCart();
     });
+
+    async function checkCanteenOpenForCart() {
+      try {
+        const res = await fetch('/api/food/settings');
+        const data = await res.json();
+        if (data.success && data.settings && data.settings.isOpen === false) {
+          const alertEl = document.getElementById('canteen-closed-alert');
+          const msgEl = document.getElementById('canteen-closed-msg');
+          const btn = document.getElementById('btn-proceed-payment');
+          if (alertEl && msgEl) {
+            msgEl.textContent = data.settings.closedReason || 'The canteen is currently closed.';
+            alertEl.style.display = 'block';
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-door-closed me-1"></i> Canteen Closed';
+          }
+        }
+      } catch {}
+    }
 
     function renderCart() {
       const cart = getCart();
