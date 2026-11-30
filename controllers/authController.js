@@ -25,6 +25,14 @@ async function register(req, res) {
       });
     }
 
+    // Phone must be 10 digits starting with 6-9
+    if (!phone || !/^[6-9]\d{9}$/.test(phone.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 10-digit phone number starting with 6, 7, 8, or 9.'
+      });
+    }
+
     if (password.length < 6) {
       return res.status(400).json({
         success: false,

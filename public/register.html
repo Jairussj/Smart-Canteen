@@ -122,7 +122,9 @@
           </div>
           <div class="col-md-6">
             <label class="form-label small fw-semibold">Phone Number</label>
-            <input type="tel" id="reg-phone" class="form-control" placeholder="10-digit number" required>
+            <input type="tel" id="reg-phone" class="form-control" placeholder="e.g. 9876543210"
+              pattern="[6-9][0-9]{9}" maxlength="10"
+              title="Phone number must be 10 digits and start with 6, 7, 8, or 9" required>
           </div>
         </div>
 
@@ -210,12 +212,21 @@
 
         const selectedRole = document.getElementById('reg-role-value').value;
         const emailVal = document.getElementById('reg-email').value.trim().toLowerCase();
+        const phoneVal = document.getElementById('reg-phone').value.trim();
 
         // Frontend email domain check
         if (!emailVal.endsWith('@psgtech.ac.in')) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = roleConfig[selectedRole].btnText + ' <i class="bi bi-arrow-right ms-1"></i>';
           showToast('Invalid Email', 'Only @psgtech.ac.in email addresses are allowed.', 'danger');
+          return;
+        }
+
+        // Frontend phone number check (10 digits starting with 6-9)
+        if (!/^[6-9]\d{9}$/.test(phoneVal)) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = roleConfig[selectedRole].btnText + ' <i class="bi bi-arrow-right ms-1"></i>';
+          showToast('Invalid Phone Number', 'Phone number must be 10 digits starting with 6, 7, 8, or 9.', 'danger');
           return;
         }
 
